@@ -1171,7 +1171,7 @@ function repairCracks(now=performance.now()){
 }
 function chooseDuelWinner(attackerHP,defenderHP){if(attackerHP<=0)return false;if(defenderHP<=0)return true;return null;}
 function closeLocalDuel(d,win){if(duel!==d||d.phase!=='play')return;const result={winner:(win?turn:!turn)?'white':'black',winnerType:board[win?d.f:d.cap].toLowerCase(),attackerWon:win};active=false;fireHeld=held=false;d.phase='closing';if(win){ceramicBurst(d.target);d.target.g.visible=false;}else{hp=0;crackStage=-1;drawCracks();cue(type,'break',.05);}setTimeout(()=>{if(duel!==d)return;finish(d.f,d.m,win);showBoard();resultPanel(result,d.selfPiece)},650);}
-function practiceCounter(d,dt){d.counter=(d.counter??2.5)-dt;if(d.counter>0||hp<=0||d.target.hp<=0)return;d.counter=2.4;const o=d.target;worldRing(o.g.position.clone(),0xa9ddff,.45);const a=o.g.position.clone().add(new T.Vector3(0,Math.min(1.25,o.h*.65),0)),b=new T.Vector3(x,y+.85,z),dir=b.clone().sub(a);if(dir.length()<.01)return;dir.normalize();b.addScaledVector(dir,.6);launchArcadePulse(a,b,0xa9ddff,{ignore:o.g,self:true,network:false,onHit:hit=>{if(hit.kind!=='self'||duel!==d||hp<=0)return;if(guard){guardCount++;if(guardCount>=(type==='k'?4:2)){guard=false;guardWait=2;guardCount=0;}return;}hp=Math.max(0,hp-profiles[type][1]/7);markCrackDamage();d.repairPracticeHits=(d.repairPracticeHits??0)+1;if(d.repairPracticeHits>=3){d.repairPracticeHits=0;d.counter=5;}}});}
+function practiceCounter(d,dt){if(window.cbSecretTargetDuel?.(d,dt))return;d.counter=(d.counter??2.5)-dt;if(d.counter>0||hp<=0||d.target.hp<=0)return;d.counter=2.4;const o=d.target;worldRing(o.g.position.clone(),0xa9ddff,.45);const a=o.g.position.clone().add(new T.Vector3(0,Math.min(1.25,o.h*.65),0)),b=new T.Vector3(x,y+.85,z),dir=b.clone().sub(a);if(dir.length()<.01)return;dir.normalize();b.addScaledVector(dir,.6);launchArcadePulse(a,b,0xa9ddff,{ignore:o.g,self:true,network:false,onHit:hit=>{if(hit.kind!=='self'||duel!==d||hp<=0)return;if(guard){guardCount++;if(guardCount>=(type==='k'?4:2)){guard=false;guardWait=2;guardCount=0;}return;}hp=Math.max(0,hp-profiles[type][1]/7);markCrackDamage();d.repairPracticeHits=(d.repairPracticeHits??0)+1;if(d.repairPracticeHits>=3){d.repairPracticeHits=0;d.counter=5;}}});}
 function duelTick(dt){if(!duel)return;if(duel.phase==='ready'){let remain=duel.startAt-Date.now()-serverOffset;if(remain<=0){prepareRound();say('START!')}else if(remain<=3350){let n=remain<=350?'START!':String(Math.ceil((remain-350)/1000));if(overlay.firstChild?.textContent!==n)panel(n,'決闘開始 · 制限時間なし')}return}if(duel.phase!=='play')return;if(room){let o=duel.target,p=o?.netPose;if(p){let a=1-Math.exp(-dt*16);o.g.position.x+=(p.x-o.g.position.x)*a;o.g.position.y+=(p.y-o.g.position.y)*a;o.g.position.z+=(p.z-o.g.position.z)*a;o.x=o.g.position.x;o.z=o.g.position.z;let angle=p.yaw-o.g.rotation.y;o.g.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*a;receiveEffects(p,o);if(hp<=0||p.hp<=0){duel.terminalAt??=performance.now();fireHeld=held=false;keys.KeyF=false;endCharge(false);const confirmed=Number(p.ackPoints)>=netPoints&&receivedPoints>=Number(p.points||0);if(!resolving&&myWhite===turn&&confirmed&&performance.now()-duel.terminalAt>=350){const win=chooseDuelWinner(hp,p.hp);if(win!==null){resolving=true;resolveNet(win);}}}}repairCracks();syncPose();return}let o=duel.target;let win=chooseDuelWinner(hp,o.hp);if(win===null){practiceCounter(duel,dt);win=chooseDuelWinner(hp,o.hp);}if(win!==null){closeLocalDuel(duel,win);return}repairCracks();o.hp=Math.min(duel.max,o.hp+duel.max*.001*dt);}
 
 // Contact-based climbing: a held jump plus movement into a solid arena prop.
@@ -2240,58 +2240,263 @@ window.addEventListener('resize',()=>{cbApplyLayout();if(!cbEditor.hidden){cbDef
  const observer=new MutationObserver(()=>{if(!soundPanel.hidden){scroll.scrollTop=0;}});observer.observe(soundPanel,{attributes:true,attributeFilter:['hidden']});
 })();
 
-// Experimental local board player; existing game move/duel resolution is authoritative.
+// Autonomous duel & board AI workspace; existing game rules, physics, and Firebase schema remain untouched.
 (function secretWorkspace(){
  const sc=soundPanel.querySelector('.settingsScroll'),page=$('settingsPage-assist');if(!sc||!page)return;
- const levels={white:0,black:0},duelLevels={white:0,black:0};let count=0,lastSide='',unlocked=false,revealTimer=0,readyAt=0,lastKey='';
+ const levels={white:0,black:0},duelLevels={white:0,black:0};
+ let count=0,lastSide='',unlocked=false,revealTimer=0,readyAt=0,lastKey='';
  const ownSide=()=> (room?myWhite:turn)?'white':'black';
- const secret=document.createElement('section');secret.id='secretWorkspace';secret.hidden=true;secret.className='settingsGroup';secret.innerHTML=`<div class="secretGhost" aria-hidden="true">♚</div><h3>SECRET / 実験室</h3><p class="assistHint">眠っていた駒が目を覚ます……。代理操作AI。オンラインでは自分側の盤面AIと決闘の移動補助を選択できます。稼働テロップは自分の画面に表示します。</p><div class="secretAIGroup"><div>盤面AI</div><div id="secretBoardAI" class="secretAIChoices" role="group" aria-label="盤面AI"><button type="button" data-level="0" aria-pressed="false">OFF</button><button type="button" data-level="1" aria-pressed="false">弱</button><button type="button" data-level="2" aria-pressed="false">中</button><button type="button" data-level="3" aria-pressed="false">強</button><button type="button" data-level="4" aria-pressed="false">最強</button></div></div><p class="assistHint" id="secretSideNote"></p><div class="secretAIGroup"><div id="secretDuelTitle">決闘AI</div><div id="secretDuelAI" class="secretAIChoices" role="group" aria-label="決闘AI"><button type="button" data-level="0" aria-pressed="false">OFF</button><button type="button" data-level="1" aria-pressed="false">弱</button><button type="button" data-level="2" aria-pressed="false">中</button><button type="button" data-level="3" aria-pressed="false">強</button><button type="button" data-level="4" aria-pressed="false">最強</button></div></div><div id="secretDuelNavOptions" hidden><label class="secretLine">移動先 <select id="secretDuelNavGoal"><option value="board">チェス盤中央</option><option value="desk">机の上</option><option value="floor">床</option><option value="chair">椅子の座面</option></select></label><label class="secretLine">浮遊・滑空を移動に利用 <input type="checkbox" id="secretOnlineMobility"></label><label class="secretLine">HP連動の固定地点移動 <input type="checkbox" id="secretHPWaypoint"></label><label class="secretLine">HP低下時の指定地点 <select id="secretHPGoal"><option value="floor">床</option><option value="desk">机の上</option><option value="board">チェス盤中央</option><option value="chair">椅子の座面</option></select></label><p class="assistHint">任意設定：HP30%以下で指定地点へ移動し、到着後は待機。75%以上に回復すると元の移動先に戻ります。相手の情報は使いません。地点に回復効果はありません。</p><p class="assistHint">選択した固定目的地への移動補助。クイーンの浮遊、ビショップの滑空は任意で利用できます。照準・攻撃・その他のスキルは手動。移動補助の利用は対戦前に双方で確認してください。</p><p class="assistHint" id="secretOnlineMobilityStatus" role="status">移動能力：OFF</p></div><p class="assistHint" id="secretConsentHint"></p><button type="button" id="secretStop">全AIを停止</button><hr><h3>LEARNING / 共有学習</h3><p class="assistHint">全員で同じ対局記録を学習。読み込みは共有、提出は任意です。匿名UIDと駒・勝敗の記録だけを共有します。</p><p class="assistHint" id="secretLearningInfo"></p><button type="button" id="secretLearn">学習データを更新</button><button type="button" id="secretCloudSave">自分の学習記録を共有</button><button type="button" id="secretCloudLoad">共有AIを読み込む</button><p class="assistHint" id="secretCloudStatus" role="status"></p>`;page.append(secret);
- const css=document.createElement('style');css.textContent=`#secretWorkspace[hidden],#secretConsentLine[hidden]{display:none!important}#secretWorkspace{position:relative;isolation:isolate;overflow:hidden;border:1px solid #89a9a866;background:radial-gradient(ellipse at 95% 0%,#36525a80,transparent 65%),#171c26;color:#d6fff1;padding:18px;min-height:220px}#secretWorkspace h3{letter-spacing:.26em;color:#b8f8e4;margin:0 0 10px}#secretWorkspace .secretGhost{position:absolute;right:10px;top:-35px;font:180px Georgia,serif;color:#bbffe51c;pointer-events:none;z-index:-1;filter:blur(2px)}#secretWorkspace .secretLine{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}#secretWorkspace select{min-width:110px}#secretWorkspace .secretAIGroup{display:grid;gap:6px;margin:12px 0}#secretWorkspace .secretAIChoices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#secretWorkspace .secretAIChoices button{position:static;width:100%;min-width:0;height:36px;border-radius:7px;padding:0 2px;touch-action:manipulation!important;font-size:12px;background:#242e36;border:1px solid #85ac9c66;color:#d5f5e9}#secretWorkspace .secretAIChoices button[aria-pressed="true"]{background:#315e56;border-color:#b9f8e4;color:#effff9}#secretWorkspace .secretAIChoices button:disabled{opacity:.38;cursor:not-allowed}#secretWorkspace.reveal{animation:secretAwake 1.35s ease-out both}@keyframes secretAwake{0%{opacity:0;filter:blur(9px);transform:translateY(8px)}65%{opacity:.7;filter:blur(1px)}100%{opacity:1;filter:none;transform:none}}#secretQuickStop{position:absolute;z-index:7;top:12%;right:2%;width:auto!important;height:32px!important;border-radius:8px!important;padding:0 10px!important;background:#1b353b;color:#c2f9e7;border:1px solid #8dc2b6;font-size:11px}#secretQuickStop[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){#secretWorkspace.reveal{animation:none}}html.assistQuietMotion #secretWorkspace.reveal{animation:none}`;document.head.append(css);
+
+ // 1. Settings UI & Live AI HUD
+ const secret=document.createElement('section');secret.id='secretWorkspace';secret.hidden=true;secret.className='settingsGroup';
+ secret.innerHTML=`<div class="secretGhost" aria-hidden="true">♚</div><h3>SECRET / 自律戦闘AI実験室</h3>
+ <p class="assistHint">既存の全機構（3D物理・固有スキル・防御・盤面・Firebase通信）をそのまま活かし、各駒が戦況・射線・遮蔽物を判断して自律的に戦います。</p>
+ <div class="secretAIGroup"><div>盤面AI（チェス思考）</div><div id="secretBoardAI" class="secretAIChoices" role="group" aria-label="盤面AI"><button type="button" data-level="0" aria-pressed="false">OFF</button><button type="button" data-level="1" aria-pressed="false">弱</button><button type="button" data-level="2" aria-pressed="false">中</button><button type="button" data-level="3" aria-pressed="false">強</button><button type="button" data-level="4" aria-pressed="false">最強</button></div></div>
+ <p class="assistHint" id="secretSideNote"></p>
+ <div class="secretAIGroup"><div id="secretDuelTitle">決闘AI（完全自律戦闘：射線回避・戦術退避・偏差射撃・固有スキル・学習）</div><div id="secretDuelAI" class="secretAIChoices" role="group" aria-label="決闘AI"><button type="button" data-level="0" aria-pressed="false">OFF</button><button type="button" data-level="1" aria-pressed="false">弱</button><button type="button" data-level="2" aria-pressed="false">中</button><button type="button" data-level="3" aria-pressed="false">強</button><button type="button" data-level="4" aria-pressed="false">最強</button></div></div>
+ <div id="secretDuelOptions">
+   <label class="secretLine">AI同士の観戦・自動テスト（両駒フルAI戦闘） <button type="button" id="secretSelfDuelBtn" style="width:auto;min-height:30px;padding:0 12px">AI同士の決闘を開始</button></label>
+   <label class="secretLine">HP低下時の戦術退避・回復待機（HP35%以下で遮蔽退避→75%で復帰） <input type="checkbox" id="secretRetreatEnable" checked></label>
+   <label class="secretLine">移動補助・固有スキル自動活用（召喚・城壁・滑空・念動力・跳躍等） <input type="checkbox" id="secretSkillEnable" checked></label>
+   <label class="secretLine">決闘AIのオンライン有効化（自分側の駒を自律操作） <input type="checkbox" id="secretOnlineDuelEnable" checked></label>
+   <label class="secretLine">退避時の優先基準 <select id="secretDuelNavGoal"><option value="smart">戦術自動（敵位置・遮蔽物・高所から計算）</option><option value="board">チェス盤中央</option><option value="desk">机の上</option><option value="floor">床</option><option value="chair">椅子の座面</option></select></label>
+   <p class="assistHint" id="secretOnlineMobilityStatus" role="status">自律戦闘AI：スタンバイ</p>
+ </div>
+ <p class="assistHint" id="secretConsentHint"></p>
+ <button type="button" id="secretStop">全AIを緊急停止</button>
+ <hr><h3>LEARNING / 決闘・盤面 共有学習 (Firebase)</h3>
+ <p class="assistHint">盤面戦績に加え、決闘ごとの駒別戦闘パラメータ（最適距離・回避率・スキル有効度・予測精度）をオンライン学習し、Firebase共有記録から復元します。</p>
+ <p class="assistHint" id="secretLearningInfo"></p>
+ <p class="assistHint" id="secretCombatLearnInfo"></p>
+ <button type="button" id="secretLearn">学習データを再集計・保存</button>
+ <button type="button" id="secretCloudSave">自分の学習記録をFirebaseへ共有</button>
+ <button type="button" id="secretCloudLoad">共有AI記録をFirebaseから読込</button>
+ <p class="assistHint" id="secretCloudStatus" role="status"></p>`;
+ page.append(secret);
+
+ const css=document.createElement('style');
+ css.textContent=`#secretWorkspace[hidden]{display:none!important}#secretWorkspace{position:relative;isolation:isolate;overflow:hidden;border:1px solid #89a9a866;background:radial-gradient(ellipse at 95% 0%,#36525a80,transparent 65%),#171c26;color:#d6fff1;padding:18px;min-height:220px}#secretWorkspace h3{letter-spacing:.22em;color:#b8f8e4;margin:0 0 10px}#secretWorkspace .secretGhost{position:absolute;right:10px;top:-35px;font:180px Georgia,serif;color:#bbffe51c;pointer-events:none;z-index:-1;filter:blur(2px)}#secretWorkspace .secretLine{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}#secretWorkspace select{min-width:110px}#secretWorkspace .secretAIGroup{display:grid;gap:6px;margin:12px 0}#secretWorkspace .secretAIChoices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#secretWorkspace .secretAIChoices button{position:static;width:100%;min-width:0;height:36px;border-radius:7px;padding:0 2px;touch-action:manipulation!important;font-size:12px;background:#242e36;border:1px solid #85ac9c66;color:#d5f5e9}#secretWorkspace .secretAIChoices button[aria-pressed="true"]{background:#315e56;border-color:#b9f8e4;color:#effff9}#secretWorkspace .secretAIChoices button:disabled{opacity:.38;cursor:not-allowed}#secretWorkspace.reveal{animation:secretAwake 1.35s ease-out both}@keyframes secretAwake{0%{opacity:0;filter:blur(9px);transform:translateY(8px)}65%{opacity:.7;filter:blur(1px)}100%{opacity:1;filter:none;transform:none}}#secretQuickStop{position:absolute;z-index:7;top:12%;right:2%;width:auto!important;height:32px!important;border-radius:8px!important;padding:0 10px!important;background:#1b353b;color:#c2f9e7;border:1px solid #8dc2b6;font-size:11px}#secretQuickStop[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){#secretWorkspace.reveal{animation:none}}html.assistQuietMotion #secretWorkspace.reveal{animation:none}`;
+ document.head.append(css);
+
  const aiSelect=$('secretBoardAI'),duelSelect=$('secretDuelAI');
  function aiSettingsSide(){return room?ownSide():assistEditSide;}
  function paintAIChoices(group,value,disabled){for(const b of group.querySelectorAll('button[data-level]')){const selected=Number(b.dataset.level)===value;b.setAttribute('aria-pressed',String(selected));b.disabled=disabled;}}
- const bar=document.createElement('div');bar.id='secretRunHud';bar.hidden=true;bar.innerHTML='<span id="secretRunLabel" role="status"></span><button type="button" id="secretQuickStop">AI 停止</button>';document.body.append(bar);
- const barStyle=document.createElement('style');barStyle.textContent=`#secretRunHud{position:fixed;z-index:10002;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:4px 7px 4px 12px;background:#17262ae8;border:1px solid #90cdc0;border-radius:9px;color:#d5fff2;box-shadow:0 2px 15px #0007;font:600 clamp(10px,2.8vh,13px) sans-serif;white-space:nowrap;pointer-events:auto}#secretRunHud[hidden]{display:none!important}#secretRunHud #secretQuickStop{position:static!important;min-width:62px;height:28px!important;touch-action:manipulation}#secretRunHud.inBoard{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}`;document.head.append(barStyle);
+
+ const bar=document.createElement('div');bar.id='secretRunHud';bar.hidden=true;
+ bar.innerHTML='<span id="secretRunLabel" role="status"></span><button type="button" id="secretQuickStop">AI 停止</button>';
+ document.body.append(bar);
+ const barStyle=document.createElement('style');
+ barStyle.textContent=`#secretRunHud{position:fixed;z-index:10002;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:4px 7px 4px 12px;background:#17262ae8;border:1px solid #90cdc0;border-radius:9px;color:#d5fff2;box-shadow:0 2px 15px #0007;font:600 clamp(10px,2.8vh,13px) sans-serif;white-space:nowrap;pointer-events:auto}#secretRunHud[hidden]{display:none!important}#secretRunHud #secretQuickStop{position:static!important;min-width:62px;height:28px!important;touch-action:manipulation}#secretRunHud.inBoard{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}`;
+ document.head.append(barStyle);
  const stop=$('secretQuickStop'),label=$('secretRunLabel'),levelNames=['OFF','弱','中','強','最強'];
- let driver=null,nextDecision=0,nextSkill=0,nextJump=0,headingError=0,verticalError=0,steer=0,desiredWalk=[0,0],heldByAI=false;
+
+ // State for Autonomous Duel AI (Attacker/Camera side & Defender/Target side)
+ let aiDuelState=null,targetDuelState=null,heldByAI=false,spectatorMode=false;
  const currentSide=()=>turn?'white':'black';
- function releaseDriver(){if(!heldByAI){driver=null;return;}move=[0,0];fireHeld=held=false;jumpHeld=false;keys.KeyF=false;keys.Space=false;endCharge(false);if(placingWall)clearGuide();heldByAI=false;driver=null;desiredWalk=[0,0];}
+ function activeDuelSide(){return room?ownSide():currentSide();}
+ function defenderDuelSide(){return turn?'black':'white';}
+
+ function releaseTargetDriver(){
+  if(!targetDuelState)return;
+  if(targetDuelState.guarding&&duel?.target)duel.target.displayGuard=false;
+  if(duel?.target){duel.target.remoteArrowVisible=false;duel.target.remoteVisualTarget=0;}
+  targetDuelState=null;
+ }
+
+ function releaseDriver(){
+  releaseTargetDriver();
+  if(!heldByAI&&!aiDuelState){return;}
+  move=[0,0];fireHeld=held=false;jumpHeld=false;keys.KeyF=false;keys.Space=false;
+  if(chargeHeld)endCharge(false);
+  if(placingWall)clearGuide();
+  if(guard){guard=false;guardWait=guardCount?1:.2;guardCount=0;$('aim').classList.remove('pressed');}
+  if(aim&&type==='r'){aim=false;$('aim').classList.remove('on');$('dot').classList.remove('focus');}
+  heldByAI=false;aiDuelState=null;
+ }
+
+ // Firebase consent & pose metadata (strictly compliant with Firebase rules: allow, board)
  let consent=false,peerConsent=false,peerBoard=0,consentAck=false,consentRoom=null,consentBusy=false,consentSignature='',publishedConsent=false,nextShare=0;
- function roomState(){if(room===consentRoom)return;consentRoom=room;consent=peerConsent=consentAck=false;peerBoard=0;consentSignature='';publishedConsent=false;nextShare=0;releaseDriver();onlineNavReset();levels.white=levels.black=duelLevels.white=duelLevels.black=0;lastKey='';readyAt=0;}
+ function roomState(){
+  if(room===consentRoom)return;
+  consentRoom=room;consent=peerConsent=consentAck=false;peerBoard=0;consentSignature='';publishedConsent=false;nextShare=0;
+  releaseDriver();spectatorMode=false;levels.white=levels.black=duelLevels.white=duelLevels.black=0;lastKey='';readyAt=0;
+ }
  function onlineAllowed(){return !!room&&consent&&consentAck&&connected&&ready&&consentSignature===JSON.stringify(poseAI());}
- function poseAI(){return {allow:!!consent,board:room&&connected&&ready&&consent?(levels[ownSide()]||0):0};}
+ function poseAI(){const s=ownSide();const activeAny=(levels[s]||0)>0||(duelLevels[s]||0)>0;return {allow:!!(consent&&activeAny),board:room&&connected&&ready&&consent?(levels[s]||0):0};}
  window.cbSecretPose=()=>onlineAllowed()?poseAI():null;
  window.cbSecretReceive=(r,raw)=>{roomState();if(r!==room)return;peerConsent=raw?.allow===true;peerBoard=peerConsent?Math.max(0,Math.min(4,Number(raw?.board)||0)):0;};
- async function shareConsent(){roomState();if(!room||!F||!connected||consentBusy||!consent&&!publishedConsent||performance.now()<nextShare)return;const r=room,side=ownSide(),data=poseAI(),sig=JSON.stringify(data);if(sig===consentSignature&&consentAck)return;consentBusy=true;nextShare=performance.now()+1000;try{const ref=F.child(r,'poses/'+side),old=(await F.get(ref)).val();if(room!==r||consentRoom!==r||JSON.stringify(poseAI())!==sig)return;const patch={secretAI:data};if(!old||!['x','y','z','yaw','rev'].every(k=>Number.isFinite(old[k])))Object.assign(patch,{x:0,y:0,z:0,yaw:0,rev:revision});if(data.allow)publishedConsent=true;await F.update(ref,patch);if(room===r&&consentRoom===r){publishedConsent=data.allow;if(JSON.stringify(poseAI())===sig){consentSignature=sig;consentAck=true;}}}catch(e){if(room===r){consentAck=false;consentSignature='';}}finally{consentBusy=false;}}
- function canDrive(){return !room&&!document.hidden&&soundPanel.hidden&&active&&duel?.phase==='play'&&!duel.terminalAt&&hp>0&&duel.target?.hp>0&&duelLevels[currentSide()]>0;}
- function sync(){roomState();const editSide=aiSettingsSide();paintAIChoices(aiSelect,levels[editSide]||0,false);paintAIChoices(duelSelect,duelLevels[editSide]||0,false);$('secretDuelTitle').textContent=room?'決闘AI（移動補助）':'決闘AI';$('secretOnlineMobilityStatus').textContent=$('secretOnlineMobility').checked?'移動能力：ON（浮遊・滑空）':'移動能力：OFF';$('secretDuelNavOptions').hidden=!room;$('secretConsentHint').textContent=!room?'':!connected||!ready?'難易度を選択できます。接続・参加が完了してから自動操作します。':onlineAllowed()?'盤面AI準備完了。':consent?'AI利用状態を同期中…':'難易度を選ぶと自分の盤面AIを開始します。';$('secretSideNote').textContent=room?`自分側（${editSide==='white'?'白':'黒'}）のAI設定。オンライン決闘AIは移動補助の試験版。`:(editSide==='white'?'白':'黒')+'側のローカル代理操作。';const boardVisible=$('boardpanel').style.display==='flex',side=room?ownSide():currentSide(),localRunning=room?!!(levels[side]||duelLevels[side]):Object.values(levels).some(Boolean)||Object.values(duelLevels).some(Boolean);bar.hidden=!localRunning||(!boardVisible&&!duel)||!soundPanel.hidden;bar.classList.toggle('inBoard',boardVisible&&!duel);stop.hidden=!localRunning;const name=side==='white'?'白':'黒';label.textContent=duel?(room?(duelLevels[side]?`AI 移動${onlineNavStatus()} · ${name} / ${levelNames[duelLevels[side]]}`:'AI 待機 · 決闘は手動'):duelLevels[side]?`AI 決闘${duel.phase==='play'?'中':'待機'} · ${name} / ${levelNames[duelLevels[side]]}`:'AI 待機 · 決闘は手動'):levels[side]?`AI 盤面${room&&!onlineAllowed()?'同期中':boardCanMove()?'操作中':'待機'} · ${name} / ${levelNames[levels[side]]}`:'手動操作';}
- function stopAll(){endLabGuard();navStop();releaseDriver();onlineNavReset();levels.white=levels.black=duelLevels.white=duelLevels.black=0;consent=false;consentAck=false;consentSignature='';nextShare=0;lastKey='';readyAt=0;sync();if(room)shareConsent();}
+ async function shareConsent(){
+  roomState();if(!room||!F||!connected||consentBusy||!consent&&!publishedConsent||performance.now()<nextShare)return;
+  const r=room,side=ownSide(),data=poseAI(),sig=JSON.stringify(data);if(sig===consentSignature&&consentAck)return;
+  consentBusy=true;nextShare=performance.now()+1000;
+  try{
+   const ref=F.child(r,'poses/'+side),old=(await F.get(ref)).val();
+   if(room!==r||consentRoom!==r||JSON.stringify(poseAI())!==sig)return;
+   const patch={secretAI:data};
+   if(!old||!['x','y','z','yaw','rev'].every(k=>Number.isFinite(old[k])))Object.assign(patch,{x:0,y:0,z:0,yaw:0,rev:revision});
+   if(data.allow)publishedConsent=true;
+   await F.update(ref,patch);
+   if(room===r&&consentRoom===r){publishedConsent=data.allow;if(JSON.stringify(poseAI())===sig){consentSignature=sig;consentAck=true;}}
+  }catch(e){if(room===r){consentAck=false;consentSignature='';}}finally{consentBusy=false;}
+ }
+
+ function sync(){
+  roomState();const editSide=aiSettingsSide();
+  paintAIChoices(aiSelect,levels[editSide]||0,false);
+  paintAIChoices(duelSelect,duelLevels[editSide]||0,false);
+  const s=activeDuelSide(),dl=duelLevels[s]||0;
+  const defSide=defenderDuelSide(),defDl=duelLevels[defSide]||0;
+  $('secretDuelTitle').textContent=room?'決闘AI（オンライン自律戦闘・戦術退避・スキル対応）':'決闘AI（両駒フル自律戦闘・観戦対応）';
+  $('secretOnlineMobilityStatus').textContent=aiDuelState?`稼働中 [${profiles[type][0]}] 戦術:${aiDuelState.tacticLabel} / 距離:${aiDuelState.lastDist.toFixed(1)}m`:'自律戦闘AI：スタンバイ';
+  $('secretConsentHint').textContent=!room?'ローカル・AI観戦では白黒両方の駒が3D空間で移動・退避・スキル戦を行います。':!connected||!ready?'参加完了後に自動操作が有効になります。':onlineAllowed()?'オンラインAI同期完了。':consent?'AI利用状態をFirebaseと同期中…':'難易度を選択するとAIが稼働します。';
+  $('secretSideNote').textContent=room?`自分側（${editSide==='white'?'白':'黒'}）のAI設定`:(editSide==='white'?'白':'黒')+'側のAI設定';
+  const boardVisible=$('boardpanel').style.display==='flex';
+  const localRunning=room?!!(levels[ownSide()]||duelLevels[ownSide()]):Object.values(levels).some(Boolean)||Object.values(duelLevels).some(Boolean)||spectatorMode;
+  bar.hidden=!localRunning||(!boardVisible&&!duel&&!active)||!soundPanel.hidden;
+  bar.classList.toggle('inBoard',boardVisible&&!duel);
+  stop.hidden=!localRunning;
+  const name=s==='white'?'白':'黒';
+  if(duel&&duel.phase==='play'){
+   if(spectatorMode&&!room){
+    const oppType=duel.target?.type||'p';
+    const oppName=defSide==='white'?'白':'黒';
+    label.textContent=`観戦AI [${name}${profiles[type][0]}:${aiDuelState?.tacticLabel||'戦闘'}] vs [${oppName}${profiles[oppType][0]}:${targetDuelState?.tacticLabel||'戦闘'}]`;
+   }else{
+    label.textContent=dl?`自律AI [${name}/${levelNames[dl]}] ${aiDuelState?.tacticLabel||'戦闘中'} · HP${Math.ceil(hp)}`:'手動操作中（Xキーで全AI停止）';
+   }
+  }else if(active&&!duel){
+   label.textContent=dl?`練習AI [${name}/${levelNames[dl]}] ${aiDuelState?.tacticLabel||'訓練中'}`:'自由練習中';
+  }else{
+   label.textContent=levels[currentSide()]?`盤面AI [${currentSide()==='white'?'白':'黒'}/${levelNames[levels[currentSide()]]}] ${room&&!onlineAllowed()?'同期中':boardCanMove()?'思考中':'待機'}`:'手動操作';
+  }
+ }
+
+ function stopAll(){
+  endLabGuard();navStop();releaseDriver();spectatorMode=false;
+  levels.white=levels.black=duelLevels.white=duelLevels.black=0;
+  consent=false;consentAck=false;consentSignature='';nextShare=0;lastKey='';readyAt=0;
+  sync();if(room)shareConsent();
+ }
  stop.onclick=$('secretStop').onclick=stopAll;
- for(const b of aiSelect.querySelectorAll('button[data-level]'))b.onclick=()=>{roomState();const side=aiSettingsSide();levels[side]=Math.max(0,Math.min(4,Number(b.dataset.level)||0));if(room){consent=levels[ownSide()]>0;consentAck=false;consentSignature='';nextShare=0;}lastKey='';readyAt=0;sync();if(room)shareConsent();};
- for(const b of duelSelect.querySelectorAll('button[data-level]'))b.onclick=()=>{roomState();releaseDriver();onlineNavReset();duelLevels[aiSettingsSide()]=Math.max(0,Math.min(4,Number(b.dataset.level)||0));sync();};
- // A manual gameplay input immediately returns control to the person.
- function manualTakeover(){if(room&&active&&duel&&duelLevels[ownSide()]>0){duelLevels[ownSide()]=0;onlineNavReset();sync();return;}if(heldByAI){duelLevels[currentSide()]=0;releaseDriver();sync();}}
+
+ for(const b of aiSelect.querySelectorAll('button[data-level]'))b.onclick=()=>{
+  roomState();const side=aiSettingsSide();levels[side]=Math.max(0,Math.min(4,Number(b.dataset.level)||0));
+  if(room){consent=(levels[ownSide()]>0||duelLevels[ownSide()]>0);consentAck=false;consentSignature='';nextShare=0;}
+  lastKey='';readyAt=0;sync();if(room)shareConsent();
+ };
+ for(const b of duelSelect.querySelectorAll('button[data-level]'))b.onclick=()=>{
+  roomState();releaseDriver();const side=aiSettingsSide();duelLevels[side]=Math.max(0,Math.min(4,Number(b.dataset.level)||0));
+  if(room){consent=(levels[ownSide()]>0||duelLevels[ownSide()]>0);consentAck=false;consentSignature='';nextShare=0;}
+  sync();if(room)shareConsent();
+ };
+
+ // Spectator mode: AI vs AI full match & 3D duel observation (both sides active!)
+ $('secretSelfDuelBtn').onclick=()=>{
+  if(room){$('secretCloudStatus').textContent='AI同士の観戦はローカルモードで利用できます。';return;}
+  soundPanel.hidden=true;
+  if(!levels.white)levels.white=3;
+  if(!levels.black)levels.black=3;
+  if(!duelLevels.white)duelLevels.white=3;
+  if(!duelLevels.black)duelLevels.black=3;
+  spectatorMode=true;
+  if($('start').style.display!=='none'){$('start').style.display='none';full();}
+  showBoard();
+  sync();
+  say('AI同士の観戦モード開始（両駒自律戦闘・Xキーで解除）');
+ };
+
+ function manualTakeover(){
+  if(spectatorMode)return;
+  const s=activeDuelSide();
+  if(active&&(duel||!room)&&duelLevels[s]>0){
+   duelLevels[s]=0;releaseDriver();
+   if(room){consent=(levels[ownSide()]>0);consentAck=false;consentSignature='';nextShare=0;shareConsent();}
+   sync();
+  }
+ }
  renderer.domElement.addEventListener('pointerdown',manualTakeover,true);
  for(const id of ['fire','jump','dash','skill1','skill2','aim'])$(id).addEventListener('pointerdown',manualTakeover,true);
  window.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','KeyF','KeyQ','KeyE','KeyC','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))manualTakeover();},true);
- function boardManualTakeover(){if(!duel&&levels[currentSide()]&&boardCanMove()){levels[currentSide()]=0;if(room){consent=false;consentAck=false;consentSignature='';nextShare=0;}lastKey='';readyAt=0;sync();if(room)shareConsent();}}
- $('boardgrid').addEventListener('pointerdown',boardManualTakeover,true);$('boardgrid').addEventListener('click',boardManualTakeover,true);
- window.addEventListener('keydown',e=>{if(e.code!=='KeyX'||e.repeat||!soundPanel.hidden||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;if(!Object.values(levels).some(Boolean)&&!Object.values(duelLevels).some(Boolean)&&!navRun)return;e.preventDefault();stopAll();},true);
+ function boardManualTakeover(){
+  if(spectatorMode)return;
+  if(!duel&&levels[currentSide()]&&boardCanMove()){
+   levels[currentSide()]=0;
+   if(room){consent=(duelLevels[ownSide()]>0);consentAck=false;consentSignature='';nextShare=0;}
+   lastKey='';readyAt=0;sync();if(room)shareConsent();
+  }
+ }
+ $('boardgrid').addEventListener('pointerdown',boardManualTakeover,true);
+ $('boardgrid').addEventListener('click',boardManualTakeover,true);
+ window.addEventListener('keydown',e=>{
+  if(e.code!=='KeyX'||e.repeat||!soundPanel.hidden||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(!Object.values(levels).some(Boolean)&&!Object.values(duelLevels).some(Boolean)&&!navRun&&!spectatorMode)return;
+  e.preventDefault();stopAll();
+ },true);
  stop.title='AIを停止（PC: Xキー）';
+
  function resetTap(){count=0;lastSide='';}
  function endReveal(){clearTimeout(revealTimer);sc.style.overflowY='';secret.classList.remove('reveal');}
- function openSecret(){unlocked=true;secret.hidden=false;sync();if(!sharedFetched&&!active&&!duel)void cloudLearning(true);secret.classList.add('reveal');sc.scrollTop=sc.scrollHeight;sc.style.overflowY='hidden';if(audio?.state==='running'){const t=audio.currentTime;soundBus();for(const [m,off,d,v] of [[48,0,.85,.035],[55,.12,.85,.025],[66,.23,.9,.027],[71,.44,.95,.022]])synthNote(m,t+off,d,v,'sine',false);}revealTimer=setTimeout(endReveal,1400);}
- // Other interactions break the five-tap streak; closing the menu also breaks it.
+ function openSecret(){
+  unlocked=true;secret.hidden=false;sync();
+  if(!sharedFetched&&!active&&!duel)void cloudLearning(true);
+  secret.classList.add('reveal');sc.scrollTop=sc.scrollHeight;sc.style.overflowY='hidden';
+  if(audio?.state==='running'){const t=audio.currentTime;soundBus();for(const [m,off,d,v] of [[48,0,.85,.035],[55,.12,.85,.025],[66,.23,.9,.027],[71,.44,.95,.022]])synthNote(m,t+off,d,v,'sine',false);}
+  revealTimer=setTimeout(endReveal,1400);
+ }
  document.addEventListener('click',e=>{const b=e.target.closest?.('.assistSides button[data-side]');if(soundPanel.hidden||!b||!page.contains(b)||b.dataset.side!==ownSide()){resetTap();return;}const side=b.dataset.side;if(side!==lastSide){count=0;lastSide=side;}if(++count===5&&!unlocked){resetTap();openSecret();}},true);
  document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.assistSides button[data-side]'))resetTap();},true);
  for(const b of assistSettings.querySelectorAll('[data-side]'))b.addEventListener('click',sync);
  new MutationObserver(()=>{if(soundPanel.hidden){resetTap();endReveal();}else sync();}).observe(soundPanel,{attributes:true,attributeFilter:['hidden']});
- // Local match observations: each three-character record is attacker, defender, outcome.
+
+ // ============================================================================
+ // 2. COMBAT & BOARD LEARNING SYSTEM (Local + Firebase secretAI/v1/reports)
+ // ============================================================================
  const value={p:2.0,n:3.2,b:3.3,r:4.4,q:6.5,k:80};
  const spec={p:{near:1,far:.9},n:{near:1,far:1.1},b:{near:1.35,far:.68},r:{near:.72,far:1.35},q:{near:1.12,far:1.05},k:{near:1.3,far:.62}};
- const LEARN_KEY='cbSecretLearningV1',SHARED_KEY='cbSecretSharedV1',MAX_RECORDS=160,MAX_LOG=24000;
- let observedLog=null,stats={},pairs={},journal={},sharedJournal={},learnCount=0,lastLearnSignature='',cloudBusy=false,sharedFetched=false;
- function cleanJournal(raw){const out={};if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;for(const [id,log] of Object.entries(raw).slice(-MAX_RECORDS)){if(!/^[lo]-[0-9]{10,16}$/.test(id)||typeof log!=='string'||log.length>MAX_LOG||log.length%3||! /^(?:[prnbqkPRNBQK][prnbqkPRNBQK.][01])*$/.test(log))continue;out[id]=log;}return out;}
+ const LEARN_KEY='cbSecretLearningV1',SHARED_KEY='cbSecretSharedV1',COMBAT_LEARN_KEY='cbSecretCombatLearnV1',MAX_RECORDS=160,MAX_LOG=24000;
+ let stats={},pairs={},journal={},sharedJournal={},learnCount=0,lastLearnSignature='',cloudBusy=false,sharedFetched=false;
+
+ const defaultCombatProfile=()=>({
+  p:{distBias:0,strafeBias:0,skillRate:.5,aggression:.5,wins:0,games:0},
+  r:{distBias:0,strafeBias:0,skillRate:.5,aggression:.5,wins:0,games:0},
+  n:{distBias:0,strafeBias:0,skillRate:.5,aggression:.5,wins:0,games:0},
+  b:{distBias:0,strafeBias:0,skillRate:.5,aggression:.5,wins:0,games:0},
+  q:{distBias:0,strafeBias:0,skillRate:.5,aggression:.5,wins:0,games:0},
+  k:{distBias:0,strafeBias:0,skillRate:.5,aggression:.5,wins:0,games:0}
+ });
+ let combatWeights=defaultCombatProfile();
+ try{
+  const savedCW=JSON.parse(localStorage.getItem(COMBAT_LEARN_KEY)||'null');
+  if(savedCW&&typeof savedCW==='object')for(const k of kinds)if(savedCW[k])Object.assign(combatWeights[k],savedCW[k]);
+ }catch{}
+ function saveCombatWeights(){try{localStorage.setItem(COMBAT_LEARN_KEY,JSON.stringify(combatWeights));}catch{}}
+
+ function recordDuelCombatExperience(k,won,hpRatio,usedSkills,avgDist,wasRetreating){
+  const w=combatWeights[k];if(!w)return;
+  w.games++;if(won)w.wins++;
+  const lr=Math.max(.04,1/(4+w.games*.5));
+  if(won){
+   const idealBase={p:4.8,r:9.5,n:6.5,b:3.2,q:5.2,k:2.1}[k];
+   w.distBias=T.MathUtils.clamp(w.distBias+lr*(avgDist-idealBase)*.25,-2.5,3.5);
+   if(usedSkills>0)w.skillRate=T.MathUtils.clamp(w.skillRate+lr*.12,.2,1);
+   w.aggression=T.MathUtils.clamp(w.aggression+lr*(hpRatio>.4?.08:-.04),.15,.95);
+  }else{
+   w.strafeBias=T.MathUtils.clamp(w.strafeBias+lr*.15,-.4,.6);
+   if(!wasRetreating)w.aggression=T.MathUtils.clamp(w.aggression-lr*.08,.15,.95);
+   w.skillRate=T.MathUtils.clamp(w.skillRate+lr*.06,.2,1);
+  }
+  saveCombatWeights();
+  updateCombatLearnUI();
+ }
+
+ function updateCombatLearnUI(){
+  const el=$('secretCombatLearnInfo');if(!el)return;
+  const totalG=kinds.reduce((s,k)=>s+(combatWeights[k]?.games||0),0);
+  const summary=kinds.map(k=>`${names[k][0]}:${combatWeights[k].wins}/${combatWeights[k].games}`).join(' ');
+  el.textContent=`決闘AI経験学習: 累計${totalG}戦 (${summary})`;
+ }
+
+ function cleanJournal(raw){const out={};if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;for(const [id,log] of Object.entries(raw).slice(-MAX_RECORDS)){if(!/^[lo]-[0-9]{10,16}$/.test(id)||typeof log!=='string'||log.length>MAX_LOG||log.length%3||!/^(?:[prnbqkPRNBQK][prnbqkPRNBQK.][01])*$/.test(log))continue;out[id]=log;}return out;}
  function trimJournal(data){return Object.fromEntries(Object.entries(data).sort((a,b)=>Number(a[0].slice(2))-Number(b[0].slice(2))).slice(-MAX_RECORDS));}
  try{journal=cleanJournal(JSON.parse(localStorage.getItem(LEARN_KEY)||'{}'));}catch{}
  try{sharedJournal=cleanJournal(JSON.parse(localStorage.getItem(SHARED_KEY)||'{}'));}catch{}
@@ -2301,10 +2506,36 @@ window.addEventListener('resize',()=>{cbApplyLayout();if(!cbEditor.hidden){cbDef
  function acceptShared(raw){sharedJournal=readSharedReports(raw);lastLearnSignature='';try{localStorage.setItem(SHARED_KEY,JSON.stringify(sharedJournal));}catch{};}
 
  function recordLog(){if(!Number.isFinite(matchStartedAt)||matchStartedAt<1e9||!matchLog||busy)return;const id=(room?'o-':'l-')+Math.round(matchStartedAt),log=matchLog.slice(0,MAX_LOG-MAX_LOG%3);if(journal[id]===log)return;const valid=cleanJournal({[id]:log});if(!valid[id])return;const old=journal[id];if(old&&!log.startsWith(old))return;journal[id]=log;journal=trimJournal(journal);lastLearnSignature='';saveJournal();}
- function observations(){recordLog();if(lastLearnSignature==='current')return;lastLearnSignature='current';stats={};pairs={};learnCount=0;function note(p,win){const a=stats[p]??={w:0,n:0};a.n++;a.w+=win?1:0;}const combined=combineJournals(journal,sharedJournal);for(const log of Object.values(combined))for(let i=0;i+2<log.length;i+=3){const a=log[i],b=log[i+1],w=log[i+2]==='1';if(!spec[a?.toLowerCase()]||!spec[b?.toLowerCase()])continue;learnCount++;note(a,w);note(b,!w);const m=pairs[a+b]??={w:0,n:0};m.n++;m.w+=w?1:0;}const info=$('secretLearningInfo');if(info)info.textContent=`端末 ${Object.keys(journal).length}件 · 共有 ${Object.keys(sharedJournal).length}件 · 統合 ${Object.keys(combined).length}件 / 決闘結果 ${learnCount}件（統計学習）`;}
- $('secretLearn').onclick=()=>{lastLearnSignature='';observations();$('secretCloudStatus').textContent=saveJournal()?'学習記録を再集計し、端末に保存しました。':'再集計済み。端末への保存に失敗しました。';};
- async function cloudLearning(loadOnly){if(cloudBusy||active||duel)return false;cloudBusy=true;const status=$('secretCloudStatus'),buttons=[$('secretCloudSave'),$('secretCloudLoad')];buttons.forEach(b=>b.disabled=true);status.textContent='共有AIに接続中…';try{await connect();const ref=F.ref(db,'secretAI/v1/reports'),query=F.query(ref,F.orderByChild('startedAt'),F.limitToLast(MAX_RECORDS));let snap=await F.get(query);acceptShared(snap.val());observations();if(!loadOnly){const remote=snap.val()||{},patch={},recent=Object.values(remote),oldest=recent.length>=MAX_RECORDS?Math.min(...recent.map(r=>Number(r.startedAt)||0)):0;for(const [id,log] of Object.entries(journal)){if(Number(id.slice(2))<oldest||!log||!/[prnbqkPRNBQK][prnbqkPRNBQK][01]/.test(log))continue;const key=id+'_'+uid,existing=remote[key];if(existing&&!(log.length>existing.log.length&&log.startsWith(existing.log)))continue;patch[key]={owner:uid,match:id,startedAt:Number(id.slice(2)),log};}if(Object.keys(patch).length){await F.update(ref,patch);snap=await F.get(query);acceptShared(snap.val());observations();}status.textContent=`共有完了：${Object.keys(patch).length}件を提出。共有記録 ${Object.keys(sharedJournal).length}件。`;}else status.textContent=`共有AIを読み込みました：${Object.keys(sharedJournal).length}件。`;sharedFetched=true;return true;}catch(e){status.textContent='共有AIの接続・保存に失敗。secretAI のFirebaseルールと通信を確認してください。端末の記録は保持します。';return false;}finally{cloudBusy=false;buttons.forEach(b=>b.disabled=false);}}
+ function observations(){
+  recordLog();if(lastLearnSignature==='current')return;lastLearnSignature='current';
+  stats={};pairs={};learnCount=0;
+  function note(p,win){const a=stats[p]??={w:0,n:0};a.n++;a.w+=win?1:0;}
+  const combined=combineJournals(journal,sharedJournal);
+  for(const log of Object.values(combined))for(let i=0;i+2<log.length;i+=3){
+   const a=log[i],b=log[i+1],w=log[i+2]==='1';
+   if(!spec[a?.toLowerCase()]||!spec[b?.toLowerCase()])continue;
+   learnCount++;note(a,w);note(b,!w);
+   const m=pairs[a+b]??={w:0,n:0};m.n++;m.w+=w?1:0;
+  }
+  for(const k of kinds){
+   const wSum=(stats[k]?.w||0)+(stats[k.toUpperCase()]?.w||0);
+   const nSum=(stats[k]?.n||0)+(stats[k.toUpperCase()]?.n||0);
+   if(nSum>0){
+    const wr=wSum/nSum;
+    combatWeights[k].aggression=T.MathUtils.clamp(.35+wr*.4,.2,.9);
+   }
+  }
+  const info=$('secretLearningInfo');
+  if(info)info.textContent=`端末 ${Object.keys(journal).length}件 · 共有 ${Object.keys(sharedJournal).length}件 · 統合 ${Object.keys(combined).length}件 / 決闘結果 ${learnCount}件`;
+  updateCombatLearnUI();
+ }
+ $('secretLearn').onclick=()=>{lastLearnSignature='';observations();saveCombatWeights();$('secretCloudStatus').textContent=saveJournal()?'学習記録を再集計し、端末に保存しました。':'再集計済み。端末への保存に失敗しました。';};
+ async function cloudLearning(loadOnly){if(cloudBusy||active||duel)return false;cloudBusy=true;const status=$('secretCloudStatus'),buttons=[$('secretCloudSave'),$('secretCloudLoad')];buttons.forEach(b=>b.disabled=true);status.textContent='Firebase共有AIに接続中…';try{await connect();const ref=F.ref(db,'secretAI/v1/reports'),query=F.query(ref,F.orderByChild('startedAt'),F.limitToLast(MAX_RECORDS));let snap=await F.get(query);acceptShared(snap.val());observations();if(!loadOnly){const remote=snap.val()||{},patch={},recent=Object.values(remote),oldest=recent.length>=MAX_RECORDS?Math.min(...recent.map(r=>Number(r.startedAt)||0)):0;for(const [id,log] of Object.entries(journal)){if(Number(id.slice(2))<oldest||!log||!/[prnbqkPRNBQK][prnbqkPRNBQK][01]/.test(log))continue;const key=id+'_'+uid,existing=remote[key];if(existing&&!(log.length>existing.log.length&&log.startsWith(existing.log)))continue;patch[key]={owner:uid,match:id,startedAt:Number(id.slice(2)),log};}if(Object.keys(patch).length){await F.update(ref,patch);snap=await F.get(query);acceptShared(snap.val());observations();}status.textContent=`Firebase共有完了：${Object.keys(patch).length}件を提出。共有記録 ${Object.keys(sharedJournal).length}件。`;}else status.textContent=`Firebase共有AIを読込完了：${Object.keys(sharedJournal).length}件。`;sharedFetched=true;return true;}catch(e){status.textContent='共有AIの接続・保存に失敗。Firebaseルールと通信を確認してください。';return false;}finally{cloudBusy=false;buttons.forEach(b=>b.disabled=false);}}
  $('secretCloudSave').onclick=()=>cloudLearning(false);$('secretCloudLoad').onclick=()=>cloudLearning(true);
+
+ // ============================================================================
+ // 3. CHESS BOARD AI & NEURAL EVALUATION
+ // ============================================================================
  function rate(p){const a=stats[p];return ((a?.w||0)+2)/((a?.n||0)+4);}
  const distance=(f,t)=>Math.hypot(f%8-t%8,(f>>3)-(t>>3));
  function classFit(k,d){const a=spec[k],u=Math.min(1,Math.max(0,(d-1)/5));return a.near*(1-u)+a.far*u;}
@@ -2312,7 +2543,6 @@ window.addEventListener('resize',()=>{cbApplyLayout();if(!cbEditor.hidden){cbDef
  function evaluate(b,w){if(!b.includes(w?'K':'k'))return -1000;if(!b.includes(w?'k':'K'))return 1000;let score=0;const king=[b.indexOf('k'),b.indexOf('K')],occupied=[];for(let f=0;f<64;f++)if(b[f]!=='.')occupied.push(f);const pawnCount=[b.filter(p=>p==='p').length,b.filter(p=>p==='P').length],threat=[0,0];score+=(pawnCount[w?1:0]>0?1.35:0)-(pawnCount[w?0:1]>0?1.35:0);
  for(const f of occupied){const p=b[f],k=p.toLowerCase(),side=white(p),si=side?1:0,sign=side===w?1:-1;const center=3.5-(Math.abs(f%8-3.5)+Math.abs((f>>3)-3.5))*.5,learned=k==='k'?0:(rate(p)-.5)*1.25;let shape=0,near=0,guarded=0;for(const t of occupied){if(t===f)continue;const d=distance(f,t);if(d<=1.42){if(white(b[t])===side)guarded++;else near++;}}
  const available=pseudo(f,b,false);if(k==='p'){const rank=side?7-(f>>3):(f>>3);shape+=rank>=3?.13:0;shape+=guarded*.07;if(pawnCount[si]===1)shape+=.65;}else if(k!=='k')shape+=Math.min(12,available.length)*.045;
- // The board evaluator scores only the outcomes of virtual chess moves. It never controls 3D input.
  if(k==='r')shape-=near*.16;if(k==='b')shape+=Math.min(near,2)*.13;if(k==='k')shape+=Math.min(guarded,3)*.16-near*.23;
  for(const m of available){if(m.i===king[1-si])threat[1-si]+=chance(p,b[m.i],distance(f,m.i));}
  score+=sign*(value[k]*(1+learned)+center*(k==='k'?0:.06)+shape);}
@@ -2320,15 +2550,14 @@ window.addEventListener('resize',()=>{cbApplyLayout();if(!cbEditor.hidden){cbDef
  function options(b,w,root){const out=[];for(let f=0;f<64;f++){const p=b[f];if(p==='.'||white(p)!==w)continue;for(const m of (root?moves(f):pseudo(f,b,false))){const q={...m};if(p.toLowerCase()==='p'&&(q.i<8||q.i>=56)){for(const promo of ['Q','R','B','N'])out.push({f,m:{...q,promo}});}else out.push({f,m:q});}}return out;}
  function branches(b,o){const {f,m}=o,p=b[f],cap=m.flag==='ep'?m.i+(white(p)?8:-8):m.i,success=simulate(b,f,m);if(m.promo)success[m.i]=white(p)?m.promo:m.promo.toLowerCase();if(b[cap]==='.')return [[success,1]];const lost=b.slice();lost[f]='.';const win=chance(p,b[cap],distance(f,cap));return [[success,win],[lost,1-win]];}
  function promotionCost(b,o){const p=b[o.f];if(!o.m.promo)return 0;const count=b.filter(q=>q===p).length,chosen=white(p)?o.m.promo:o.m.promo.toLowerCase(),duplicates=b.filter(q=>q===chosen).length;return .65+(count===1?2.1:count===2?.8:0)+Math.max(0,rate(p)-.5)*2.2+duplicates*.8;}
- function quick(b,w,o){return branches(b,o).reduce((n,[a,p])=>n+p*evaluate(a,w),0)-promotionCost(b,o);}
- // Board-only neural evaluation experiment. No 3D input or combat controls.
+
  const NN_KEY='cbSecretBoardNetV1',NN_IN=48,NN_H=12,NN_SCALE=12;
  let boardNet=null,nnTraining=false,nnCancelled=false;
- const nnPanel=document.createElement('div');nnPanel.innerHTML='<hr><h3>NEURAL LAB / 盤面学習</h3><p class="assistHint">共有記録を反映した盤面評価を教師に、序盤・中盤・終盤の仮想局面を学習します。独立した最終テストで改善したモデルのみ採用。強・最強の盤面AIに反映します。実戦中は学習しません。</p><label class="secretLine">学習済み評価を利用 <input type="checkbox" id="secretNNEnabled" checked></label><button type="button" id="secretNNTrain">盤面モデルを学習</button><button type="button" id="secretNNShared">共有AIを取得して盤面学習</button><button type="button" id="secretNNCancel" hidden>学習を中止</button><button type="button" id="secretNNReset">学習モデルを消去</button><p class="assistHint" id="secretNNStatus" role="status"></p>';secret.append(nnPanel);
+ const nnPanel=document.createElement('div');nnPanel.innerHTML='<hr><h3>NEURAL LAB / 盤面ニューラル学習</h3><p class="assistHint">共有記録を反映した盤面評価を教師に、仮想局面を学習します。強・最強の盤面AIに反映します。</p><label class="secretLine">学習済み評価を利用 <input type="checkbox" id="secretNNEnabled" checked></label><button type="button" id="secretNNTrain">盤面モデルを学習</button><button type="button" id="secretNNShared">共有AIを取得して盤面学習</button><button type="button" id="secretNNCancel" hidden>学習を中止</button><button type="button" id="secretNNReset">学習モデルを消去</button><p class="assistHint" id="secretNNStatus" role="status"></p>';secret.append(nnPanel);
  function nnValid(m){return !!m&&m.version===1&&Array.isArray(m.w)&&m.w.length===NN_IN*NN_H&&Array.isArray(m.b)&&m.b.length===NN_H&&Array.isArray(m.v)&&m.v.length===NN_H&&[...m.w,...m.b,...m.v,m.c].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=20)&&Number.isFinite(m.error)&&m.error>=0&&Number.isFinite(m.baseline)&&m.baseline>=m.error;}
  try{const stored=JSON.parse(localStorage.getItem(NN_KEY)||'null');if(nnValid(stored?.model))boardNet=stored.model;$('secretNNEnabled').checked=stored?.enabled!==false;}catch{}
  function nnSave(){try{localStorage.setItem(NN_KEY,JSON.stringify({model:boardNet,enabled:$('secretNNEnabled').checked}));return true;}catch{return false;}}
- function nnStatus(message=''){ $('secretNNStatus').textContent=message||(boardNet?`学習済み · 検証誤差 ${boardNet.error.toFixed(2)}（単純評価 ${boardNet.baseline.toFixed(2)}）${Number.isFinite(boardNet.holdoutError)?' · 独立テスト '+boardNet.holdoutError.toFixed(2):' · 旧方式モデル'} · 端末保存モデル`:'未学習 · 従来の評価を使用');}
+ function nnStatus(message=''){ $('secretNNStatus').textContent=message||(boardNet?`学習済み · 検証誤差 ${boardNet.error.toFixed(2)}（単純評価 ${boardNet.baseline.toFixed(2)}）${Number.isFinite(boardNet.holdoutError)?' · 独立テスト '+boardNet.holdoutError.toFixed(2):''} · 端末保存モデル`:'未学習 · 従来の評価を使用');}
  function nnFeatures(b,w){const f=Array(NN_IN).fill(0);for(let i=0;i<64;i++){const p=b[i],k='pnbrqk'.indexOf(p.toLowerCase());if(k<0)continue;const own=white(p)===w,base=(own?0:24)+k*4,rank=white(p)?7-(i>>3):(i>>3),file=i%8;f[base]+=.125;f[base+1]+=(1-(Math.abs(file-3.5)+Math.abs((i>>3)-3.5))/7)*.125;f[base+2]+=rank/56;f[base+3]+=(file<4?1:-1)*.125;}return f;}
  function nnMaterial(b,w){let n=0;for(const p of b)if(p!=='.')n+=(white(p)===w?1:-1)*value[p.toLowerCase()];return n;}
  function nnPredict(m,f,hidden){let out=m.c;for(let h=0;h<NN_H;h++){let z=m.b[h];for(let j=0;j<NN_IN;j++)z+=m.w[h*NN_IN+j]*f[j];const a=Math.tanh(z);if(hidden)hidden[h]=a;out+=m.v[h]*a;}return out;}
@@ -2369,254 +2598,1145 @@ window.addEventListener('resize',()=>{cbApplyLayout();if(!cbEditor.hidden){cbDef
    best.holdoutError=finalError;best.holdoutBaseline=finalBase;best.samples=train.length;return best;
  }
  $('secretNNEnabled').onchange=()=>{nnSave();nnStatus();};$('secretNNReset').onclick=()=>{if(nnTraining)return;boardNet=null;nnSave();nnStatus();};
- async function nnStart(withShared){if(nnTraining||active||duel||soundPanel.hidden){nnStatus('対戦・練習終了後に学習してください。');return;}nnTraining=true;nnCancelled=false;const buttons=['secretNNTrain','secretNNShared','secretNNReset'].map($);buttons.forEach(b=>b.disabled=true);$('secretNNCancel').hidden=false;try{if(withShared){nnStatus('共有記録を取得中…');const ok=await cloudLearning(true);nnCheck();if(!ok){nnStatus('共有記録を取得できませんでした。既存モデルを維持します。端末の記録のみで学習することもできます。');return;}}observations();const seen=new Set(),train=await nnExamples(384,10427,'学習教材を生成中',seen),validation=await nnExamples(96,81427,'検証教材を生成中',seen),holdout=await nnExamples(96,59027,'最終テスト教材を生成中',seen),model=await nnFit(train,validation,holdout);nnCheck();if(model){boardNet=model;const saved=nnSave();nnStatus(`学習完了 · 独立テスト誤差 ${model.holdoutError.toFixed(2)} / 単純評価 ${model.holdoutBaseline.toFixed(2)} · ${saved?'端末保存済み':'保存失敗・今回のみ使用'}`);}else nnStatus('検証または独立テストで既存モデル・基準を上回らなかったため、従来の評価を維持します。');}catch(e){nnStatus(e===nnAbort?'学習を中断しました。既存モデルを維持します。':'学習に失敗しました。既存モデルを維持します。');}finally{nnTraining=false;buttons.forEach(b=>b.disabled=false);$('secretNNCancel').hidden=true;}}
+ async function nnStart(withShared){if(nnTraining||active||duel||soundPanel.hidden){nnStatus('対戦・練習終了後に学習してください。');return;}nnTraining=true;nnCancelled=false;const buttons=['secretNNTrain','secretNNShared','secretNNReset'].map($);buttons.forEach(b=>b.disabled=true);$('secretNNCancel').hidden=false;try{if(withShared){nnStatus('共有記録を取得中…');const ok=await cloudLearning(true);nnCheck();if(!ok){nnStatus('共有記録を取得できませんでした。既存モデルを維持します。');return;}}observations();const seen=new Set(),train=await nnExamples(384,10427,'学習教材を生成中',seen),validation=await nnExamples(96,81427,'検証教材を生成中',seen),holdout=await nnExamples(96,59027,'最終テスト教材を生成中',seen),model=await nnFit(train,validation,holdout);nnCheck();if(model){boardNet=model;const saved=nnSave();nnStatus(`学習完了 · 独立テスト誤差 ${model.holdoutError.toFixed(2)} / 単純評価 ${model.holdoutBaseline.toFixed(2)} · ${saved?'端末保存済み':'保存失敗'}`);}else nnStatus('検証または独立テストで既存モデルを上回らなかったため、従来の評価を維持します。');}catch(e){nnStatus(e===nnAbort?'学習を中断しました。':'学習に失敗しました。');}finally{nnTraining=false;buttons.forEach(b=>b.disabled=false);$('secretNNCancel').hidden=true;}}
  $('secretNNTrain').onclick=()=>nnStart(false);$('secretNNShared').onclick=()=>nnStart(true);$('secretNNCancel').onclick=()=>{nnCancelled=true;nnStatus('学習を中止しています…');};nnStatus();
+
  function choose(b,w,level){observations();const all=options(b,w,true);if(!all.length)return null;const cache=new Map(),evalBoard=(a,side)=>{const key=(side?'w':'b')+a.join('');if(!cache.has(key)){const teacher=evaluate(a,side);cache.set(key,level>=3?nnEstimate(a,side,teacher):teacher);}return cache.get(key);};const estimate=(a,side,o)=>branches(a,o).reduce((n,[v,p])=>n+p*evalBoard(v,side),0)-promotionCost(a,o);const ranked=all.map(o=>({o,v:estimate(b,w,o)})).sort((a,b)=>b.v-a.v);if(level===1)return ranked[Math.floor(Math.random()*Math.min(6,ranked.length))].o;
  let nodes=0;const limit=level===4?1700:level===3?700:220,width=level===4?5:level===3?4:3,maxDepth=level===4?4:level===3?3:2,deadline=performance.now()+(level===4?110:level===3?75:40),TIMEOUT=Symbol();
  function checkBudget(){if(++nodes>limit||performance.now()>deadline)throw TIMEOUT;}
  function search(a,side,depth){checkBudget();if(!depth||!a.includes('K')||!a.includes('k'))return evalBoard(a,w);const list=[];for(const o of options(a,side,false)){checkBudget();list.push({o,v:estimate(a,side,o)});}list.sort((x,y)=>y.v-x.v);if(!list.length)return evalBoard(a,w);let best=side===w?-Infinity:Infinity;for(const {o} of list.slice(0,width)){const n=branches(a,o).reduce((v,[next,p])=>v+p*search(next,!side,depth-1),0)+(side===w?-1:1)*promotionCost(a,o);best=side===w?Math.max(best,n):Math.min(best,n);}return best;}
  let best=ranked[0].o;for(let depth=2;depth<=maxDepth;depth++){let candidate=best,high=-Infinity;const root=[...ranked.slice(0,level===4?10:6)];try{for(const {o} of root){checkBudget();const n=branches(b,o).reduce((v,[next,p])=>v+p*search(next,!w,depth-1),0)-promotionCost(b,o);if(n>high){high=n;candidate=o;}}best=candidate;}catch(e){if(e!==TIMEOUT)throw e;break;}}return best;}
- // The experimental local toy controller uses the same normal input state and skill functions.
- // It does not write health, points, speed, gravity, cooldown, or world position directly.
- const styles=[null,{think:650,turn:1.8,error:.30,pace:.65},{think:440,turn:2.6,error:.19,pace:.8},{think:280,turn:3.5,error:.11,pace:.92},{think:170,turn:4.4,error:.06,pace:1}];
- const walkRange={p:4.5,r:8,n:6,b:2.5,q:4,k:1.8};
- function wrapAngle(a){return Math.atan2(Math.sin(a),Math.cos(a));}
- function driverTick(dt,now){if(!canDrive()){releaseDriver();return;}const level=duelLevels[currentSide()],style=styles[level];if(driver!==duel){releaseDriver();driver=duel;heldByAI=true;nextDecision=now+200;nextSkill=now+800;nextJump=now+500;headingError=verticalError=steer=0;desiredWalk=[0,0];}
- const p=duel.target.g.position,dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz),dy=p.y-y;
- if(now>=nextDecision){nextDecision=now+style.think;headingError=(Math.random()-.5)*2*style.error;verticalError=(Math.random()-.5)*style.error;steer=(Math.random()-.5)*.7;const range=walkRange[type];desiredWalk=[steer,d>range+1?style.pace:d<range-.8&&type!=='k'?-style.pace*.55:0];}
- const facing=Math.atan2(-dx,-dz)+headingError,look=Math.atan2(dy+duel.target.h*.49-1.25,Math.max(.1,d))+verticalError;
- yaw+=Math.max(-style.turn*dt,Math.min(style.turn*dt,wrapAngle(facing-yaw)));pitch=Math.max(-1.3,Math.min(1.3,pitch+Math.max(-style.turn*dt,Math.min(style.turn*dt,look-pitch))));
- move=desiredWalk.slice();jumpHeld=false;held=false;const turning=Math.abs(wrapAngle(facing-yaw));const forward=move[1]>0;
- if(now>=nextJump){nextJump=now+1100+style.think;const nx=x-Math.sin(yaw)*.6,nz=z-Math.cos(yaw)*.6;if((dy>.55||forward&&roomMotionBlocked(x,y,z,nx,y,nz))&&!crownMotion&&!linkMotion){jump();jumpHeld=true;}}
- if(floatTime>0&&dy>.4)jumpHeld=true;
- if(glide>0&&dy<-.4)pitch=Math.max(-1.1,Math.min(pitch,-.16));
- camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld(true);
- if(now>=nextSkill&&!linkMotion&&!crownMotion){nextSkill=now+Math.max(850,style.think*3);if(type==='p'){if(!Array.from(summons.values()).some(v=>v.local&&v.alive)&&cool[0]<=0)skill(0);}
- else if(type==='r'){if(dy>.8&&cool[0]<=0)skill(0);else if(cool[1]<=0&&!placingWall&&dy>.5){skill(1);}}
- else if(type==='n'){if(cool[0]<=0)skill(0);else if(cool[1]<=0&&dy>.6)skill(1);}
- else if(type==='b'){if(cool[1]<=0&&y>Math.max(supportHeight(props,x,z,y,y-.08),cargoFloor(x,z,y,y-.08))+.1&&glide<=0)skill(1);else if(cool[0]<=0&&!orbReady&&dy>.8)skill(0);}
- else if(type==='q'){if(cool[1]<=0&&dy>.6)skill(1);else if(cool[0]<=0)skill(0);}
- else if(type==='k'){if(cool[1]<=0&&dy>.7)skill(1);else if(cool[0]<=0&&d<7.5)skill(0);}}
- const usable=turning<.50&&d<25&&!crownMotion&&!linkMotion;
- if(type==='n'){fireHeld=false;if(usable&&fireCD<=0&&!chargeHeld)beginCharge();if(chargeHeld&&chargeTime>=.35+level*.16)endCharge(usable);}else fireHeld=usable;
+
+ // ============================================================================
+ // 4. 3D SPATIAL NAVIGATION & TACTICAL ESCAPE / COVER EVALUATOR
+ // ============================================================================
+ const NAV_STEP=2,NAV_BOUND=36,NAV_MEMORY='cbNavRoomV1',NAV_CAP=400;
+ const navGoals={desk:{x:0,z:16,y:-.36,label:'机の上'},floor:{x:0,z:26,y:ROOM_FLOOR,label:'床'},chair:{x:26,z:0,y:-2.35,label:'椅子の座面'},board:{x:0,z:0,y:0,label:'チェス盤中央'}};
+ let navMemory={},navRun=null,navTeaching=null;
+ try{const raw=JSON.parse(localStorage.getItem(NAV_MEMORY)||'{}');for(const [k,v] of Object.entries(raw).slice(-NAV_CAP))if(/^-?\d+,-?\d+,-?\d+(?:\.\d+)?>-?\d+,-?\d+,-?\d+(?:\.\d+)?$/.test(k)&&v&&Number.isFinite(v.ok)&&Number.isFinite(v.fail))navMemory[k]={ok:Math.max(0,Math.min(30,v.ok)),fail:Math.max(0,Math.min(30,v.fail))};}catch{}
+ function navRemember(a,b,ok){if(!a||!b||a.key===b.key)return;const k=a.key+'>'+b.key,v=navMemory[k]||{ok:0,fail:0};delete navMemory[k];navMemory[k]={ok:Math.min(30,v.ok+(ok?1:0)),fail:Math.min(30,v.fail+(ok?0:1))};const keys=Object.keys(navMemory);while(keys.length>NAV_CAP)delete navMemory[keys.shift()];try{localStorage.setItem(NAV_MEMORY,JSON.stringify(navMemory));}catch{}navStats();}
+ function navCost(a,b){const v=navMemory[a.key+'>'+b.key];return Math.hypot(b.x-a.x,b.z-a.z)+Math.abs(b.y-a.y)*1.5+(v?Math.max(0,v.fail-v.ok*.5)*5+.6/(1+v.ok):.6);}
+ function navClear(px,py,pz,items,blocks){if(Math.abs(px)>NAV_BOUND+.5||Math.abs(pz)>NAV_BOUND+.5||py<ROOM_FLOOR-.01||py+1.4>ROOM_CEILING)return false;return !items.some(o=>propDistance(o,px,pz)<.30&&py<o.h-.015&&py+1.4>(o.base??0)+.015)&&!blocks.some(o=>Math.hypot(px-o.x,pz-o.z)<.95&&py<o.g.position.y+(o.fallen?.72:o.h)&&py+1>o.g.position.y);}
+ function navPlan(start,goal,items,blocks=[],avoided=new Set()){
+   const cache=new Map(),key=(x,z,y)=>`${x},${z},${Math.round(y*100)/100}`;
+   function cell(cx,cz){if(Math.abs(cx)>NAV_BOUND||Math.abs(cz)>NAV_BOUND)return [];const id=cx+','+cz;if(cache.has(id))return cache.get(id);const heights=new Set([ROOM_FLOOR]);for(const o of items)if(!o.roof&&!o.roomWall&&o.h<=climbLimit&&propDistance(o,cx,cz)<=.025)heights.add(o.h);const nodes=[...heights].filter(h=>navClear(cx,h+.025,cz,items,blocks)).map(h=>({x:cx,z:cz,y:h,key:key(cx,cz,h)}));cache.set(id,nodes);return nodes;}
+   function near(p){const cx=Math.round(p.x/NAV_STEP)*NAV_STEP,cz=Math.round(p.z/NAV_STEP)*NAV_STEP;let best=null,d=Infinity;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(const n of cell(cx+i*NAV_STEP,cz+j*NAV_STEP)){const cost=Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-p.y)*3;if(cost<d){best=n;d=cost;}}return d<7?best:null;}
+   function horizontal(a,b,h){for(let i=0;i<=8;i++){const t=i/8;if(!navClear(a.x+(b.x-a.x)*t,h+.025,a.z+(b.z-a.z)*t,items,blocks))return false;}return true;}
+   function edge(a,b){const dy=b.y-a.y;if(Math.abs(dy)<.04)return horizontal(a,b,a.y);if(dy<0){if(!horizontal(a,b,a.y))return false;for(let h=b.y;h<a.y;h+=.25)if(!navClear(b.x,h+.025,b.z,items,blocks))return false;return true;}
+     if(dy>6.2||!horizontal(a,b,b.y))return false;
+     for(const o of items){if(o.roof||o.roomWall||Math.abs(o.h-b.y)>.045||propDistance(o,b.x,b.z)>.025||propDistance(o,a.x,a.z)<.30||(o.m!==table&&a.y+1.25<(o.base??0)-.1))continue;let t=0;while(t<=1&&propDistance(o,a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)>.37)t+=.025;if(t>1)continue;const px=a.x+(b.x-a.x)*t,pz=a.z+(b.z-a.z)*t;let clear=true;for(let h=a.y;h<b.y;h+=.20)if(!navClear(px,h+.025,pz,items,blocks)){clear=false;break;}if(clear)return true;}
+     return false;
+   }
+   const from=near(start),to=near(goal);if(!from||!to)return null;const dist=new Map([[from.key,0]]),parent=new Map(),open=[from],closed=new Set();const heuristic=n=>Math.hypot(n.x-to.x,n.z-to.z)+Math.abs(n.y-to.y);let expanded=0;
+   while(open.length&&expanded<2400){let at=0;for(let i=1;i<open.length;i++)if(dist.get(open[i].key)+heuristic(open[i])<dist.get(open[at].key)+heuristic(open[at]))at=i;const a=open.splice(at,1)[0];if(closed.has(a.key))continue;closed.add(a.key);expanded++;if(a.key===to.key){const path=[a];while(parent.has(path[0].key))path.unshift(parent.get(path[0].key));return {path,expanded};}for(const [dx,dz] of [[NAV_STEP,0],[-NAV_STEP,0],[0,NAV_STEP],[0,-NAV_STEP]])for(const b of cell(a.x+dx,a.z+dz)){if(closed.has(b.key)||avoided.has(a.key+'>'+b.key)||!edge(a,b))continue;const g=dist.get(a.key)+navCost(a,b);if(g>=(dist.get(b.key)??Infinity))continue;dist.set(b.key,g);parent.set(b.key,a);open.push(b);}}
+   return null;
+ }
+ function navOnTop(n,px,py,pz,items){if(Math.abs(py-n.y)>.09)return false;if(Math.abs(n.y-ROOM_FLOOR)<.04)return true;return items.some(o=>!o.roof&&!o.roomWall&&Math.abs(o.h-n.y)<.045&&propDistance(o,n.x,n.z)<=.025&&propDistance(o,px,pz)<=.025);}
+ function navPhase(r,n,prev,px,py,pz,items){const dy=n.y-py,d=Math.hypot(n.x-px,n.z-pz),onTop=navOnTop(n,px,py,pz,items);if((prev&&n.y>prev.y+.04)||dy>.04)r.rising=true;if(r.rising&&onTop)r.rising=false;const phase=r.rising?(dy>.08?'登攀':'縁を乗り越え'):'移動';return {dy,d,onTop,phase,done:d<.28&&onTop,hold:r.rising&&d>.025};}
+
+ // Navigation & Teaching Labs (Practice Arena)
+ const navSection=document.createElement('div');navSection.innerHTML='<hr><h3>NAVIGATION LAB / 空間探索</h3><p class="assistHint">練習アリーナ専用。目的地まで移動・登攀し経路を学習します。</p><label class="secretLine">探索目的地 <select id="secretNavGoal"><option value="desk">机の上</option><option value="floor">床</option><option value="chair">椅子の座面</option><option value="board">チェス盤中央</option></select></label><label class="secretLine">移動能力の実験 <input type="checkbox" id="secretNavMobility" checked></label><button type="button" id="secretNavStart">空間探索を開始</button><button type="button" id="secretNavReset">経路記憶を消去</button><p class="assistHint" id="secretNavStats" role="status"></p><hr><h3>TEACHING LAB / 移動指導</h3><p class="assistHint">練習アリーナで手動移動し、経路を記録します。</p><button type="button" id="secretTeachStart">移動記録を開始</button><p class="assistHint" id="secretTeachStats" role="status">記録停止中</p>';secret.append(navSection);
+ const skillLab=document.createElement('section');skillLab.className='settingsGroup';
+ skillLab.innerHTML='<h3>ABILITY LAB / 固有能力の確認</h3><p class="assistHint">練習専用。駒を選択しスキル・防御の演出を確認できます。</p><label class="secretLine">駒 <select id="secretSkillPiece"></select></label><p class="assistHint" id="secretSkillDetails" aria-live="polite"></p><button type="button" id="secretSkillOpen">選んだ駒で練習</button><button type="button" id="secretSkillPreview" hidden>固有能力の演出を見る</button><button type="button" id="secretGuardPreview" hidden>防御の演出を見る</button><p class="assistHint" id="secretSkillStatus" role="status"></p>';
+ secret.append(skillLab);
+ const skillPiece=$('secretSkillPiece'),skillDetails=$('secretSkillDetails');
+ for(const k of kinds){const option=document.createElement('option');option.value=k;option.textContent=profiles[k][0];skillPiece.append(option);}
+ function updateSkillDetails(){const k=skillPiece.value,p=profiles[k];if(!p)return;skillDetails.textContent='Ⅰ '+p[3]+' ／ Ⅱ '+p[4]+(['p','b','k'].includes(k)?' ／ 防御ボタンあり':'');const preview=$('secretSkillPreview');preview.hidden=!['p','r'].includes(k);preview.textContent=k==='p'?'雑兵召喚の演出を見る':'城壁の演出を見る';$('secretGuardPreview').hidden=!['p','b','k'].includes(k);}
+ skillPiece.addEventListener('change',updateSkillDetails);updateSkillDetails();
+ function openSkillLab(){const status=$('secretSkillStatus'),k=skillPiece.value;if(room||duel){status.textContent='対戦中は利用できません。';return;}if(!kinds.includes(k))return;if(!labPractice()){status.textContent='練習アリーナを開始できませんでした。';return;}navStop();teachStop();releaseDriver();resetPracticeInput();for(let i=0;i<kinds.length&&type!==k;i++)change();if(type!==k){status.textContent='駒の切り替えに失敗しました。';return;}configureHUD();soundPanel.hidden=true;status.textContent=profiles[k][0]+' の練習を開始しました。';say('ABILITY LAB · '+profiles[k][0]);}
+ $('secretSkillOpen').onclick=openSkillLab;
+ let labGuardUntil=0;
+ function endLabGuard(){if(!labGuardUntil)return;labGuardUntil=0;endAimPointer();}
+ function labPreviewReady(){if(room||duel)return false;openSkillLab();return active&&!room&&!duel&&type===skillPiece.value;}
+ $('secretSkillPreview').onclick=()=>{if(!['p','r'].includes(skillPiece.value)||!labPreviewReady())return;endLabGuard();const id=++skillSeq;if(type==='p'){skillVisual('p',0,[x,y,z],yaw,true,()=>new T.Vector3(x,y,z),id,false);const a=summons.get('w-'+id),fx=a&&effects.find(e=>e.m===a.g);if(fx){fx.d=fx.total=4;}say('雑兵召喚 · 演出見本');}else{skillVisual('r',0,[x,y,z],yaw,true,()=>new T.Vector3(x,y,z),id,false,false);say('城壁 · 演出見本');}};
+ $('secretGuardPreview').onclick=()=>{if(!['p','b','k'].includes(skillPiece.value)||!labPreviewReady()||guardWait>0)return;endLabGuard();guard=true;guardCount=0;labGuardUntil=performance.now()+1300;$('aim').classList.add('pressed');say('防御 · 演出見本');};
+ function labPreviewTick(now){if(labGuardUntil&&(now>=labGuardUntil||room||duel||!active||!soundPanel.hidden||document.hidden))endLabGuard();}
+
+ const navHud=document.createElement('div');navHud.id='secretNavHud';navHud.hidden=true;navHud.innerHTML='<span role="status"></span><button type="button">探索停止</button>';document.body.append(navHud);
+ const navCss=document.createElement('style');navCss.textContent='#secretNavHud{position:fixed;z-index:10003;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:5px 8px;background:#17262af2;border:1px solid #90cdc0;border-radius:9px;color:#d5fff2;font:600 12px sans-serif;pointer-events:auto}#secretNavHud[hidden]{display:none!important}#secretNavHud button{width:auto;height:30px;border-radius:7px;padding:0 10px;touch-action:manipulation}';document.head.append(navCss);
+ function navStats(message=''){const entries=Object.values(navMemory),ok=entries.reduce((n,v)=>n+v.ok,0),fail=entries.reduce((n,v)=>n+v.fail,0);$('secretNavStats').textContent=`記憶 ${entries.length} 経路 · 成功 ${ok} · 再探索 ${fail}`+(message?' / '+message:'');}
+ function navStop(message='停止'){window.cbNavLabClimb=false;if(!navRun)return;if(navRun.autoGlide&&type==='b'&&glide>0)endGlide();navRun=null;move=[0,0];jumpHeld=false;held=false;navHud.hidden=true;navStats(message);say('探索：'+message);}
+ function navReplan(now){if(!navRun)return false;const r=navPlan({x,y,z},navRun.goal,props,obstacles,navRun.avoided);if(!r){navStop('到達できる別経路が見つかりません');return false;}navRun.path=r.path;navRun.index=0;navRun.best=Infinity;navRun.progress=now;navRun.jumpAt=now;navRun.expanded=r.expanded;navRun.rising=false;move=[0,0];jumpHeld=false;window.cbNavLabClimb=false;return true;}
+ function labPractice(){if(room||duel)return false;if(!active){if($('start').style.display!=='none')$('start').style.display='none';enterExistingPractice('local');}return active&&!duel&&!room;}
+ function navStart(){if(room||duel){navStats('オンライン・決闘中は利用不可');return;}if(!labPractice()){navStats('練習アリーナで利用してください');return;}teachStop('探索へ切り替え');navStop();soundPanel.hidden=true;navRun={goal:navGoals[$('secretNavGoal').value],path:[],index:0,retries:0,avoided:new Set(),mobility:$('secretNavMobility').checked,skillAt:0,autoGlide:false};navHud.lastElementChild.textContent='探索停止';navHud.hidden=false;navReplan(performance.now());}
+ function labMobilityChoice(kind,dy,d,grounded,canGlide,freeAbove,readySkill){if(!readySkill)return 0;if(kind==='q'&&grounded&&dy>1.0&&d>.5&&freeAbove)return 1;if(kind==='b'&&dy<-.9&&d>1.35&&canGlide)return 2;return 0;}
+ function labCrownDestination(n,d,dy,dir,grounded){if(type!=='k'||!grounded||cool[1]>0||d<.5||d>CROWN_MAX_DISTANCE||dy<.25||Math.abs(wrapAngle(dir-yaw))>.08||guidePointer!==null)return null;const v=d<=CROWN_NEUTRAL_DISTANCE?d/CROWN_NEUTRAL_DISTANCE*(CROWN_NEUTRAL_V+1)-1:CROWN_NEUTRAL_V+(d-CROWN_NEUTRAL_DISTANCE)/(CROWN_MAX_DISTANCE-CROWN_NEUTRAL_DISTANCE)*(1-CROWN_NEUTRAL_V);const p=crownTarget(0,v),preview=crownPreview(p),q=preview.pos;if(!preview.landed||preview.blockedHead||Math.hypot(q.x-n.x,q.z-n.z)>.24||Math.abs(q.y-n.y)>.09||!navOnTop(n,q.x,q.y,q.z,props))return null;return p;}
+ function labMobility(r,n,dy,d,dir,now){if(!r.mobility||room||duel||!active)return;if(r.autoGlide&&glide>0){if(d<.55||dy>-.15||Math.abs(wrapAngle(dir-yaw))>.6){endGlide();r.autoGlide=false;}else pitch=-.22;return;}if(r.autoGlide)r.autoGlide=false;if(now<r.skillAt||linkMotion||crownMotion||glide>0||floatTime>0)return;const floor=Math.max(supportHeight(props,x,z,y,y-.08),cargoFloor(x,z,y,y-.08));const grounded=Math.abs(y-floor)<.08&&Math.abs(vy)<.1;const leap=labCrownDestination(n,d,dy,dir,grounded);if(leap){r.skillAt=now+1200;launchCrown(leap);return;}const clear=navClear(x,y+.65,z,props,obstacles)&&y+2.2<climbLimit;const mode=labMobilityChoice(type,dy,d,Math.abs(y-floor)<.08&&Math.abs(vy)<.1,canStartGlide(y,floor,vy)&&vy<0&&Math.abs(wrapAngle(dir-yaw))<.25,clear,cool[1]<=0);if(!mode)return;r.skillAt=now+1200;skill(1);if(mode===2&&glide>0){r.autoGlide=true;pitch=-.22;}}
+ function navTick(dt,now){if(!navRun)return;if(!active||room||duel||document.hidden||!soundPanel.hidden){navStop('中断');return;}const r=navRun,n=r.path[r.index],prev=r.path[r.index-1];if(!n){navStop('目的地に到着');return;}const dx=n.x-x,dz=n.z-z,{dy,d,phase,done,hold}=navPhase(r,n,prev,x,y,z,props),error=d+Math.abs(dy)*1.5;if(done){if(prev)navRemember(prev,n,true);r.index++;r.best=Infinity;r.progress=now;r.rising=false;move=[0,0];jumpHeld=false;window.cbNavLabClimb=false;return;}if(error<r.best-.06){r.best=error;r.progress=now;}if(now-r.progress>3200){if(prev){navRemember(prev,n,false);r.avoided.add(prev.key+'>'+n.key);}if(++r.retries>6){navStop('移動できないため停止');return;}navReplan(now);return;}const dir=Math.atan2(-dx,-dz);if(d>.025)yaw+=Math.max(-3*dt,Math.min(3*dt,wrapAngle(dir-yaw)));pitch*=Math.max(0,1-3*dt);const speed=Math.min(.85,Math.max(.16,d*.7));move=d>.025?[(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*speed,(-dx*Math.sin(yaw)-dz*Math.cos(yaw))/d*speed]:[0,0];jumpHeld=hold;window.cbNavLabClimb=hold;held=false;labMobility(r,n,dy,d,dir,now);if(hold&&!climbing&&dy>.09&&dy<.85&&now>=r.jumpAt){jump();r.jumpAt=now+850;}navHud.firstElementChild.textContent=`AI 空間探索 · ${r.goal.label} · ${phase} · ${Math.min(r.index+1,r.path.length)}/${r.path.length}`;}
+ function teachWaypoint(px,py,pz,items,blocks){const cx=Math.round(px/NAV_STEP)*NAV_STEP,cz=Math.round(pz/NAV_STEP)*NAV_STEP;if(Math.hypot(cx-px,cz-pz)>.95)return null;const hs=[ROOM_FLOOR];for(const o of items)if(!o.roof&&!o.roomWall&&o.h<=climbLimit&&propDistance(o,px,pz)<=.025&&propDistance(o,cx,cz)<=.025)hs.push(o.h);const h=hs.find(h=>Math.abs(h-py)<.09);if(h===undefined||!navClear(cx,h+.025,cz,items,blocks))return null;return {x:cx,z:cz,y:h,key:`${cx},${cz},${Math.round(h*100)/100}`};}
+ function teachStop(message='記録終了'){if(!navTeaching)return;const r=navTeaching;navTeaching=null;navHud.hidden=true;$('secretTeachStats').textContent=`${message}：${r.count} 経路を記憶に反映`;navStats();say('移動指導：'+r.count+' 経路');}
+ function teachStart(){if(!labPractice()){$('secretTeachStats').textContent='練習アリーナ専用です';return;}navStop();teachStop();soundPanel.hidden=true;navTeaching={started:performance.now(),next:0,last:null,lastAt:0,count:0,seen:new Set()};navHud.lastElementChild.textContent='記録終了';navHud.hidden=false;}
+ function teachTick(now){const r=navTeaching;if(!r)return;if(!active||room||duel||document.hidden||!soundPanel.hidden){teachStop('記録終了');return;}if(now-r.started>=45000){teachStop('45秒の記録終了');return;}if(now<r.next)return;r.next=now+150;const n=teachWaypoint(x,y,z,props,obstacles);if(n){const a=r.last;if(a&&a.key!==n.key&&now-r.lastAt<6500&&Math.abs(n.x-a.x)+Math.abs(n.z-a.z)===NAV_STEP&&Math.abs(n.y-a.y)<=6.2){const key=a.key+'>'+n.key;if(!r.seen.has(key)){r.seen.add(key);navRemember(a,n,true);r.count++;}}r.last=n;r.lastAt=now;}navHud.firstElementChild.textContent=`移動記録中 · ${r.count} 経路 · 残り ${Math.ceil((45000-now+r.started)/1000)}秒`;}
+ $('secretNavStart').onclick=navStart;$('secretTeachStart').onclick=teachStart;navHud.lastElementChild.onclick=()=>{if(navTeaching)teachStop();else navStop();};$('secretNavReset').onclick=()=>{if(navRun||navTeaching)return;navMemory={};try{localStorage.removeItem(NAV_MEMORY);}catch{}navStats('記憶を消去');};navStats();
+ const navManual=()=>{if(!spectatorMode){endLabGuard();navStop('手動操作へ復帰');}};renderer.domElement.addEventListener('pointerdown',navManual,true);for(const id of ['fire','jump','dash','skill1','skill2','aim','change','boardback'])$(id).addEventListener('pointerdown',navManual,true);window.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','KeyF','KeyQ','KeyE','KeyC','Space','ShiftLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))navManual();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden){navStop('中断');teachStop('中断');}});
+
+ // ============================================================================
+ // 5. INTELLIGENT THREAT-AWARE EVASION, LINE-OF-SIGHT & RETREAT EVALUATOR
+ // ============================================================================
+ const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+ const aiCombatProfiles=[
+  null,
+  {think:500,turn:2.3,aimErr:.23,leadFactor:.25,pace:.70,dodgeRate:.25,guardRate:.25,skillAggro:.40,crownChance:.08},
+  {think:320,turn:3.4,aimErr:.13,leadFactor:.60,pace:.84,dodgeRate:.52,guardRate:.50,skillAggro:.68,crownChance:.22},
+  {think:190,turn:4.8,aimErr:.06,leadFactor:.88,pace:.95,dodgeRate:.78,guardRate:.76,skillAggro:.88,crownChance:.38},
+  {think:110,turn:6.6,aimErr:.02,leadFactor:1.0,pace:1.0,dodgeRate:.95,guardRate:.92,skillAggro:1.0,crownChance:.58}
+ ];
+
+ const pieceCombatSpec={
+  p:{minDist:2.4,idealDist:4.6,maxDist:11.0,critBias:.55},
+  r:{minDist:5.8,idealDist:11.0,maxDist:22.0,critBias:.88},
+  n:{minDist:3.2,idealDist:6.8,maxDist:16.0,critBias:.68},
+  b:{minDist:1.2,idealDist:3.0,maxDist:8.5,critBias:.45},
+  q:{minDist:2.8,idealDist:5.5,maxDist:13.0,critBias:.52},
+  k:{minDist:0.5,idealDist:1.9,maxDist:3.2,critBias:.32}
+ };
+
+ const losRay=new T.Raycaster(),losOrigin=new T.Vector3(),losDir=new T.Vector3();
+ function hasLineOfSight(fromPos,toPos){
+  losOrigin.copy(fromPos);
+  losDir.copy(toPos).sub(losOrigin);
+  const dist=losDir.length();
+  if(dist<.15)return true;
+  losDir.divideScalar(dist);
+  losRay.set(losOrigin,losDir);
+  losRay.near=.15;
+  losRay.far=dist-.25;
+  for(const {m,bounds} of pulseStaticBoxes){
+   if(!m.visible)continue;
+   const hit=losRay.ray.intersectBox(bounds,new T.Vector3());
+   if(hit&&losOrigin.distanceTo(hit)<losRay.far)return false;
+  }
+  const walls=props.filter(o=>o.wallKey&&o.m?.visible).map(o=>o.m);
+  if(walls.length){
+   for(const w of walls)w.updateWorldMatrix(true,true);
+   if(losRay.intersectObjects(walls,true).length>0)return false;
+  }
+  return true;
  }
 
-  // SECRET navigation lab: static toy-room landmarks, no opponent targeting.
-  const NAV_STEP=2,NAV_BOUND=36,NAV_MEMORY='cbNavRoomV1',NAV_CAP=400;
-  const navGoals={desk:{x:0,z:16,y:-.36,label:'机の上'},floor:{x:0,z:26,y:ROOM_FLOOR,label:'床'},chair:{x:26,z:0,y:-2.35,label:'椅子の座面'},board:{x:0,z:0,y:0,label:'チェス盤中央'}};
-  let navMemory={},navRun=null,navTeaching=null;
-  try{const raw=JSON.parse(localStorage.getItem(NAV_MEMORY)||'{}');for(const [k,v] of Object.entries(raw).slice(-NAV_CAP))if(/^-?\d+,-?\d+,-?\d+(?:\.\d+)?>-?\d+,-?\d+,-?\d+(?:\.\d+)?$/.test(k)&&v&&Number.isFinite(v.ok)&&Number.isFinite(v.fail))navMemory[k]={ok:Math.max(0,Math.min(30,v.ok)),fail:Math.max(0,Math.min(30,v.fail))};}catch{}
-  function navRemember(a,b,ok){if(!a||!b||a.key===b.key)return;const k=a.key+'>'+b.key,v=navMemory[k]||{ok:0,fail:0};delete navMemory[k];navMemory[k]={ok:Math.min(30,v.ok+(ok?1:0)),fail:Math.min(30,v.fail+(ok?0:1))};const keys=Object.keys(navMemory);while(keys.length>NAV_CAP)delete navMemory[keys.shift()];try{localStorage.setItem(NAV_MEMORY,JSON.stringify(navMemory));}catch{}navStats();}
-  function navCost(a,b){const v=navMemory[a.key+'>'+b.key];return Math.hypot(b.x-a.x,b.z-a.z)+Math.abs(b.y-a.y)*1.5+(v?Math.max(0,v.fail-v.ok*.5)*5+.6/(1+v.ok):.6);}
-  function navClear(px,py,pz,items,blocks){if(Math.abs(px)>NAV_BOUND+.5||Math.abs(pz)>NAV_BOUND+.5||py<ROOM_FLOOR-.01||py+1.4>ROOM_CEILING)return false;return !items.some(o=>propDistance(o,px,pz)<.30&&py<o.h-.015&&py+1.4>(o.base??0)+.015)&&!blocks.some(o=>Math.hypot(px-o.x,pz-o.z)<.95&&py<o.g.position.y+(o.fallen?.72:o.h)&&py+1>o.g.position.y);}
-  function navPlan(start,goal,items,blocks=[],avoided=new Set()){
-    const cache=new Map(),key=(x,z,y)=>`${x},${z},${Math.round(y*100)/100}`;
-    function cell(cx,cz){if(Math.abs(cx)>NAV_BOUND||Math.abs(cz)>NAV_BOUND)return [];const id=cx+','+cz;if(cache.has(id))return cache.get(id);const heights=new Set([ROOM_FLOOR]);for(const o of items)if(!o.roof&&!o.roomWall&&o.h<=climbLimit&&propDistance(o,cx,cz)<=.025)heights.add(o.h);const nodes=[...heights].filter(h=>navClear(cx,h+.025,cz,items,blocks)).map(h=>({x:cx,z:cz,y:h,key:key(cx,cz,h)}));cache.set(id,nodes);return nodes;}
-    function near(p){const cx=Math.round(p.x/NAV_STEP)*NAV_STEP,cz=Math.round(p.z/NAV_STEP)*NAV_STEP;let best=null,d=Infinity;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(const n of cell(cx+i*NAV_STEP,cz+j*NAV_STEP)){const cost=Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-p.y)*3;if(cost<d){best=n;d=cost;}}return d<7?best:null;}
-    function horizontal(a,b,h){for(let i=0;i<=8;i++){const t=i/8;if(!navClear(a.x+(b.x-a.x)*t,h+.025,a.z+(b.z-a.z)*t,items,blocks))return false;}return true;}
-    function edge(a,b){const dy=b.y-a.y;if(Math.abs(dy)<.04)return horizontal(a,b,a.y);if(dy<0){if(!horizontal(a,b,a.y))return false;for(let h=b.y;h<a.y;h+=.25)if(!navClear(b.x,h+.025,b.z,items,blocks))return false;return true;}
-      if(dy>6.2||!horizontal(a,b,b.y))return false;
-      // Find the face reached by normal held-jump climbing; never tunnel from beneath a shelf.
-      for(const o of items){if(o.roof||o.roomWall||Math.abs(o.h-b.y)>.045||propDistance(o,b.x,b.z)>.025||propDistance(o,a.x,a.z)<.30||(o.m!==table&&a.y+1.25<(o.base??0)-.1))continue;let t=0;while(t<=1&&propDistance(o,a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)>.37)t+=.025;if(t>1)continue;const px=a.x+(b.x-a.x)*t,pz=a.z+(b.z-a.z)*t;let clear=true;for(let h=a.y;h<b.y;h+=.20)if(!navClear(px,h+.025,pz,items,blocks)){clear=false;break;}if(clear)return true;}
-      return false;
-    }
-    const from=near(start),to=near(goal);if(!from||!to)return null;const dist=new Map([[from.key,0]]),parent=new Map(),open=[from],closed=new Set();const heuristic=n=>Math.hypot(n.x-to.x,n.z-to.z)+Math.abs(n.y-to.y);let expanded=0;
-    while(open.length&&expanded<2400){let at=0;for(let i=1;i<open.length;i++)if(dist.get(open[i].key)+heuristic(open[i])<dist.get(open[at].key)+heuristic(open[at]))at=i;const a=open.splice(at,1)[0];if(closed.has(a.key))continue;closed.add(a.key);expanded++;if(a.key===to.key){const path=[a];while(parent.has(path[0].key))path.unshift(parent.get(path[0].key));return {path,expanded};}for(const [dx,dz] of [[NAV_STEP,0],[-NAV_STEP,0],[0,NAV_STEP],[0,-NAV_STEP]])for(const b of cell(a.x+dx,a.z+dz)){if(closed.has(b.key)||avoided.has(a.key+'>'+b.key)||!edge(a,b))continue;const g=dist.get(a.key)+navCost(a,b);if(g>=(dist.get(b.key)??Infinity))continue;dist.set(b.key,g);parent.set(b.key,a);open.push(b);}}
-    return null;
-  }
-  const navSection=document.createElement('div');navSection.innerHTML='<hr><h3>NAVIGATION LAB / 空間探索</h3><p class="assistHint">練習アリーナ専用。床・机・椅子などの目的地まで、通常の移動と登攀操作で移動します。経路の成功・失敗を端末に記録します。</p><label class="secretLine">目的地 <select id="secretNavGoal"><option value="desk">机の上</option><option value="floor">床</option><option value="chair">椅子の座面</option><option value="board">チェス盤中央</option></select></label><label class="secretLine">移動能力の実験（練習のみ） <input type="checkbox" id="secretNavMobility"></label><p class="assistHint">クイーンの浮遊・ビショップの滑空・キングの跳躍を、指定した足場への移動で試します。</p><button type="button" id="secretNavStart">空間探索を開始</button><button type="button" id="secretNavReset">経路記憶を消去</button><p class="assistHint" id="secretNavStats" role="status"></p><hr><h3>TEACHING LAB / 移動指導</h3><p class="assistHint">練習アリーナで手動移動し、通過できた床・家具上の経路を記録します。照準・攻撃・スキル操作は記録しません。</p><button type="button" id="secretTeachStart">移動記録を開始</button><p class="assistHint" id="secretTeachStats" role="status">記録停止中</p>';secret.append(navSection);
-  // Manual skill demonstration launcher, isolated from matches.
-  const skillLab=document.createElement('section');skillLab.className='settingsGroup';
-  skillLab.innerHTML='<h3>ABILITY LAB / 固有能力の確認</h3><p class="assistHint">練習専用。駒を選択し、通常の操作ボタンでスキル・防御の演出を確認できます。自動照準・攻撃は行いません。</p><label class="secretLine">駒 <select id="secretSkillPiece"></select></label><p class="assistHint" id="secretSkillDetails" aria-live="polite"></p><button type="button" id="secretSkillOpen">選んだ駒で練習</button><button type="button" id="secretSkillPreview" hidden>固有能力の演出を見る</button><button type="button" id="secretGuardPreview" hidden>防御の演出を見る</button><p class="assistHint">演出見本は練習専用。召喚見本は攻撃せず数秒で消えます。</p><p class="assistHint" id="secretSkillStatus" role="status"></p>';
-  secret.append(skillLab);
-  const skillPiece=$('secretSkillPiece'),skillDetails=$('secretSkillDetails');
-  for(const k of kinds){const option=document.createElement('option');option.value=k;option.textContent=profiles[k][0];skillPiece.append(option);}
-  function updateSkillDetails(){const k=skillPiece.value,p=profiles[k];if(!p)return;skillDetails.textContent='Ⅰ '+p[3]+' ／ Ⅱ '+p[4]+(['p','b','k'].includes(k)?' ／ 防御ボタンあり':'');const preview=$('secretSkillPreview');preview.hidden=!['p','r'].includes(k);preview.textContent=k==='p'?'雑兵召喚の演出を見る':'城壁の演出を見る';$('secretGuardPreview').hidden=!['p','b','k'].includes(k);}
-  skillPiece.addEventListener('change',updateSkillDetails);updateSkillDetails();
-  function openSkillLab(){const status=$('secretSkillStatus'),k=skillPiece.value;if(room||duel){status.textContent='対戦中は利用できません。ローカル練習で開いてください。';return;}if(!kinds.includes(k))return;if(!labPractice()){status.textContent='練習アリーナを開始できませんでした。';return;}navStop();teachStop();releaseDriver();resetPracticeInput();for(let i=0;i<kinds.length&&type!==k;i++)change();if(type!==k){status.textContent='駒の切り替えに失敗しました。';return;}configureHUD();soundPanel.hidden=true;status.textContent=profiles[k][0]+' の練習を開始しました。';say('ABILITY LAB · '+profiles[k][0]);}
-  $('secretSkillOpen').onclick=openSkillLab;
-  let labGuardUntil=0;
-  function endLabGuard(){if(!labGuardUntil)return;labGuardUntil=0;endAimPointer();}
-  function labPreviewReady(){if(room||duel)return false;openSkillLab();return active&&!room&&!duel&&type===skillPiece.value;}
-  $('secretSkillPreview').onclick=()=>{if(!['p','r'].includes(skillPiece.value)||!labPreviewReady())return;endLabGuard();const id=++skillSeq;
-    if(type==='p'){
-      skillVisual('p',0,[x,y,z],yaw,true,()=>new T.Vector3(x,y,z),id,false);
-      const a=summons.get('w-'+id),fx=a&&effects.find(e=>e.m===a.g);if(fx){fx.d=fx.total=4;}say('雑兵召喚 · 演出見本');
-    }else{skillVisual('r',0,[x,y,z],yaw,true,()=>new T.Vector3(x,y,z),id,false,false);say('城壁 · 演出見本');}
-  };
-  $('secretGuardPreview').onclick=()=>{if(!['p','b','k'].includes(skillPiece.value)||!labPreviewReady()||guardWait>0)return;endLabGuard();guard=true;guardCount=0;labGuardUntil=performance.now()+1300;$('aim').classList.add('pressed');say('防御 · 演出見本');};
-  function labPreviewTick(now){if(labGuardUntil&&(now>=labGuardUntil||room||duel||!active||!soundPanel.hidden||document.hidden))endLabGuard();}
+ // Smart tactical cover finder: evaluates cover points behind obstacles relative to enemy position
+ function findTacticalCover(selfPos,enemyPos,requireHidden=false){
+  let best=null,bestScore=-Infinity;
+  const toEnemy=new T.Vector2(enemyPos.x-selfPos.x,enemyPos.z-selfPos.z);
+  const enemyDist=toEnemy.length();
+  if(enemyDist<.4)return null;
+  toEnemy.divideScalar(enemyDist);
+  const enemyEye=new T.Vector3(enemyPos.x,enemyPos.y+1.25,enemyPos.z);
 
-  const navHud=document.createElement('div');navHud.id='secretNavHud';navHud.hidden=true;navHud.innerHTML='<span role="status"></span><button type="button">探索停止</button>';document.body.append(navHud);
-  const navCss=document.createElement('style');navCss.textContent='#secretNavHud{position:fixed;z-index:10003;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:5px 8px;background:#17262af2;border:1px solid #90cdc0;border-radius:9px;color:#d5fff2;font:600 12px sans-serif;pointer-events:auto}#secretNavHud[hidden]{display:none!important}#secretNavHud button{width:auto;height:30px;border-radius:7px;padding:0 10px;touch-action:manipulation}';document.head.append(navCss);
-  function navStats(message=''){const entries=Object.values(navMemory),ok=entries.reduce((n,v)=>n+v.ok,0),fail=entries.reduce((n,v)=>n+v.fail,0);$('secretNavStats').textContent=`記憶 ${entries.length} 経路 · 成功 ${ok} · 再探索 ${fail}`+(message?' / '+message:'');}
-  function navStop(message='停止'){window.cbNavLabClimb=false;if(!navRun)return;if(navRun.autoGlide&&type==='b'&&glide>0)endGlide();navRun=null;move=[0,0];jumpHeld=false;held=false;navHud.hidden=true;navStats(message);say('探索：'+message);}
-  function navReplan(now){if(!navRun)return false;const r=navPlan({x,y,z},navRun.goal,props,obstacles,navRun.avoided);if(!r){navStop('到達できる別経路が見つかりません');return false;}navRun.path=r.path;navRun.index=0;navRun.best=Infinity;navRun.progress=now;navRun.jumpAt=now;navRun.expanded=r.expanded;navRun.rising=false;move=[0,0];jumpHeld=false;window.cbNavLabClimb=false;return true;}
-  function labPractice(){if(room||duel)return false;if(!active){if($('start').style.display!=='none')$('start').style.display='none';enterExistingPractice('local');}return active&&!duel&&!room;}
-  function navStart(){if(room||duel){navStats('オンライン・決闘中は利用不可');return;}if(!labPractice()){navStats('練習アリーナで利用してください');return;}teachStop('探索へ切り替え');navStop();soundPanel.hidden=true;navRun={goal:navGoals[$('secretNavGoal').value],path:[],index:0,retries:0,avoided:new Set(),mobility:$('secretNavMobility').checked,skillAt:0,autoGlide:false};navHud.lastElementChild.textContent='探索停止';navHud.hidden=false;navReplan(performance.now());}
-  function navOnTop(n,px,py,pz,items){if(Math.abs(py-n.y)>.09)return false;if(Math.abs(n.y-ROOM_FLOOR)<.04)return true;return items.some(o=>!o.roof&&!o.roomWall&&Math.abs(o.h-n.y)<.045&&propDistance(o,n.x,n.z)<=.025&&propDistance(o,px,pz)<=.025);}
-  function navPhase(r,n,prev,px,py,pz,items){const dy=n.y-py,d=Math.hypot(n.x-px,n.z-pz),onTop=navOnTop(n,px,py,pz,items);if((prev&&n.y>prev.y+.04)||dy>.04)r.rising=true;if(r.rising&&onTop)r.rising=false;const phase=r.rising?(dy>.08?'登攀':'縁を乗り越え'):'移動';return {dy,d,onTop,phase,done:d<.28&&onTop,hold:r.rising&&d>.025};}
-  function labMobilityChoice(kind,dy,d,grounded,canGlide,freeAbove,readySkill){
-    if(!readySkill)return 0;
-    if(kind==='q'&&grounded&&dy>1.0&&d>.5&&freeAbove)return 1;
-    if(kind==='b'&&dy<-.9&&d>1.35&&canGlide)return 2;
-    return 0;
+  const candidates=[];
+  for(const p of props){
+   if(p.roof||p.roomWall||p.h<selfPos.y+.65||(p.base??0)>selfPos.y+1.2)continue;
+   if(p.w>15&&p.d>15)continue;
+   candidates.push({x:p.x,z:p.z,y:Math.max(ROOM_FLOOR,p.base??0),r:Math.max(p.w,p.d)*.5+.75});
   }
-  // Static practice-lab leap: accept only a normal skill destination on the selected surface.
-  function labCrownDestination(n,d,dy,dir,grounded){
-    if(type!=='k'||!grounded||cool[1]>0||d<.5||d>CROWN_MAX_DISTANCE||dy<.25||Math.abs(wrapAngle(dir-yaw))>.08||guidePointer!==null)return null;
-    const v=d<=CROWN_NEUTRAL_DISTANCE?d/CROWN_NEUTRAL_DISTANCE*(CROWN_NEUTRAL_V+1)-1:CROWN_NEUTRAL_V+(d-CROWN_NEUTRAL_DISTANCE)/(CROWN_MAX_DISTANCE-CROWN_NEUTRAL_DISTANCE)*(1-CROWN_NEUTRAL_V);
-    const p=crownTarget(0,v),preview=crownPreview(p),q=preview.pos;
-    if(!preview.landed||preview.blockedHead||Math.hypot(q.x-n.x,q.z-n.z)>.24||Math.abs(q.y-n.y)>.09||!navOnTop(n,q.x,q.y,q.z,props))return null;
-    return p;
+  for(const o of obstacles){
+   if(!o.g.visible||o===duel?.target||o.fallen)continue;
+   if(Math.abs(o.g.position.y-selfPos.y)>1.2)continue;
+   candidates.push({x:o.x,z:o.z,y:o.g.position.y,r:(o.radius||.6)+.75});
   }
-  function labMobility(r,n,dy,d,dir,now){
-    if(!r.mobility||room||duel||!active)return;
-    if(r.autoGlide&&glide>0){if(d<.55||dy>-.15||Math.abs(wrapAngle(dir-yaw))>.6){endGlide();r.autoGlide=false;}else pitch=-.22;return;}
-    if(r.autoGlide)r.autoGlide=false;
-    if(now<r.skillAt||linkMotion||crownMotion||glide>0||floatTime>0)return;
+
+  for(const c of candidates){
+   // Point directly behind cover from enemy's line of attack
+   const cx=c.x-toEnemy.x*c.r;
+   const cz=c.z-toEnemy.y*c.r;
+   if(Math.abs(cx)>ARENA-1.3||Math.abs(cz)>ARENA-1.3)continue;
+   const dSelf=Math.hypot(cx-selfPos.x,cz-selfPos.z);
+   const dEnemy=Math.hypot(cx-enemyPos.x,cz-enemyPos.z);
+   if(dEnemy<3.2||dSelf>22)continue;
+
+   // Check if enemy's line-of-sight to this cover spot is actually broken!
+   const testEye=new T.Vector3(cx,selfPos.y+1.1,cz);
+   const occluded=!hasLineOfSight(enemyEye,testEye);
+   if(requireHidden&&!occluded)continue;
+
+   // Penalize running directly across enemy's face
+   const moveDir=new T.Vector2(cx-selfPos.x,cz-selfPos.z);
+   const moveLen=moveDir.length();
+   let headOnPenalty=0;
+   if(moveLen>.2){
+    moveDir.divideScalar(moveLen);
+    const dot=moveDir.dot(toEnemy);
+    if(dot>.45)headOnPenalty=dot*14; // Avoid running straight toward enemy
+   }
+
+   const score=(occluded?18:0)+dEnemy*1.1-dSelf*.65-headOnPenalty;
+   if(score>bestScore){bestScore=score;best={x:cx,z:cz,y:selfPos.y,occluded};}
+  }
+  return best;
+ }
+
+ // Smart tactical retreat point selector: evaluates landmarks + flank/cover points relative to enemy position & LoS
+ function pickSmartRetreatPoint(selfPos,enemyPos){
+  const pref=$('secretDuelNavGoal')?.value||'smart';
+  if(pref!=='smart'&&navGoals[pref]){
+   return {...navGoals[pref]};
+  }
+  const enemyEye=new T.Vector3(enemyPos.x,enemyPos.y+1.25,enemyPos.z);
+  const toEnemy=new T.Vector2(enemyPos.x-selfPos.x,enemyPos.z-selfPos.z);
+  const ed=toEnemy.length()||1;
+  toEnemy.divideScalar(ed);
+
+  const pool=[];
+  // Add static room landmarks
+  for(const g of Object.values(navGoals))pool.push({...g});
+  // Add tactical flank & corner safe points on table and floor
+  const samples=[
+   [-15,15,0],[15,15,0],[-15,-15,0],[15,-15,0],
+   [-16,0,0],[16,0,0],[0,-16,0],[0,16,0],
+   [-24,22,ROOM_FLOOR],[24,22,ROOM_FLOOR],[-24,-22,ROOM_FLOOR],[24,-22,ROOM_FLOOR],
+   [-25,0,-2.35],[25,0,-2.35]
+  ];
+  for(const [sx,sz,sy] of samples)pool.push({x:sx,z:sz,y:sy,label:'戦術退避地点'});
+  // Include occluded cover spots behind props/walls
+  const cover=findTacticalCover(selfPos,enemyPos,false);
+  if(cover)pool.push({x:cover.x,z:cover.z,y:selfPos.y,label:'遮蔽物裏'});
+
+  let best=pool[0],bestScore=-Infinity;
+  for(const pt of pool){
+   const dEnemy=Math.hypot(pt.x-enemyPos.x,pt.z-enemyPos.z)+Math.abs(pt.y-enemyPos.y)*1.8;
+   const dSelf=Math.hypot(pt.x-selfPos.x,pt.z-selfPos.z);
+   if(dEnemy<5.5)continue;
+
+   // Check if destination breaks enemy Line-of-Sight
+   const occluded=!hasLineOfSight(enemyEye,new T.Vector3(pt.x,pt.y+1.1,pt.z));
+
+   // Penalize escape vectors that pass right next to the enemy
+   const rx=pt.x-selfPos.x,rz=pt.z-selfPos.z,rLen=Math.hypot(rx,rz)||1;
+   const towardDot=(rx/rLen)*toEnemy.x+(rz/rLen)*toEnemy.y;
+   const crossDanger=towardDot>.35&&ed<10?towardDot*22:0;
+
+   // Elevation difference bonus (high ground or drop off table breaks pursuer)
+   const elevBonus=Math.abs(pt.y-enemyPos.y)>1.2?6:0;
+
+   const score=dEnemy*1.35+(occluded?15:0)+elevBonus-dSelf*.45-crossDanger;
+   if(score>bestScore){bestScore=score;best=pt;}
+  }
+  return best;
+ }
+
+ // Evaluate lateral dodge direction (left vs right) so AI dodges toward cover & away from walls/enemy fire
+ function chooseSmartStrafeDir(selfPos,selfYaw,enemyPos,currentDir){
+  const enemyEye=new T.Vector3(enemyPos.x,enemyPos.y+1.25,enemyPos.z);
+  let bestDir=currentDir,bestScore=-Infinity;
+  for(const dir of [-1,1]){
+   const sx=selfPos.x+dir*Math.cos(selfYaw)*3.2;
+   const sz=selfPos.z-dir*Math.sin(selfYaw)*3.2;
+   if(Math.abs(sx)>ARENA-1.5||Math.abs(sz)>ARENA-1.5)continue;
+   if(roomMotionBlocked(selfPos.x,selfPos.y,selfPos.z,sx,selfPos.y,sz))continue;
+   const occluded=!hasLineOfSight(enemyEye,new T.Vector3(sx,selfPos.y+1.1,sz));
+   const dEnemy=Math.hypot(sx-enemyPos.x,sz-enemyPos.z);
+   const score=(occluded?12:0)+dEnemy*.35+(dir===currentDir?1.5:0);
+   if(score>bestScore){bestScore=score;bestDir=dir;}
+  }
+  return bestDir;
+ }
+
+ // ============================================================================
+ // 6. ATTACKER / CAMERA-SIDE AUTONOMOUS COMBAT AI
+ // ============================================================================
+ function canAutonomousCombat(){
+  if(document.hidden||!soundPanel.hidden||!active)return false;
+  if(room){
+   if(!connected||!ready||!$('secretOnlineDuelEnable').checked)return false;
+   return duel?.phase==='play'&&!duel.terminalAt&&hp>0&&duel.target?.hp>0&&duelLevels[ownSide()]>0;
+  }
+  if(duel){
+   return duel.phase==='play'&&!duel.terminalAt&&hp>0&&duel.target?.hp>0&&duelLevels[currentSide()]>0;
+  }
+  return duelLevels[currentSide()]>0&&hp>0&&(practiceTargets.some(t=>t.alive)||!!localPracticeCollider);
+ }
+
+ function getCombatTarget(){
+  if(duel?.target&&duel.target.g.visible){
+   const o=duel.target;
+   return {
+    obj:o,
+    pos:o.g.position,
+    h:o.fallen?.72:o.h,
+    type:o.type,
+    isLiveDuel:true,
+    hp:o.netPose?o.netPose.hp:o.hp,
+    guarding:!!o.displayGuard,
+    attacking:(o.motion||0)>0||(o.skillMotion||0)>0||o.remoteArrowVisible
+   };
+  }
+  const pt=practiceTargets.filter(t=>t.alive).sort((a,b)=>a.root.position.distanceTo(camera.position)-b.root.position.distanceTo(camera.position))[0];
+  if(pt)return {obj:pt,pos:pt.root.position,h:1.5,type:'p',isLiveDuel:false,hp:pt.hp,guarding:false,attacking:false};
+  if(localPracticeCollider)return {obj:localPracticeCollider,pos:localPracticeCollider.g.position,h:localPracticeCollider.h,type:'p',isLiveDuel:false,hp:100,guarding:false,attacking:false};
+  return null;
+ }
+
+ function autonomousCombatTick(dt,now){
+  if(!canAutonomousCombat()){
+   if(aiDuelState){
+    if(aiDuelState.duelRef&&aiDuelState.samples>5){
+     const won=hp>0&&(aiDuelState.duelRef.target?.hp<=0||aiDuelState.duelRef.target?.netPose?.hp<=0);
+     recordDuelCombatExperience(aiDuelState.pieceType,won,hp/Math.max(1,currentMaxHP()),aiDuelState.skillsUsed,aiDuelState.distSum/aiDuelState.samples,aiDuelState.retreating);
+    }
+    releaseDriver();
+   }
+   return;
+  }
+
+  const side=activeDuelSide();
+  const level=duelLevels[side];
+  const prof=aiCombatProfiles[level]||aiCombatProfiles[2];
+  const target=getCombatTarget();
+  if(!target){releaseDriver();return;}
+
+  if(!aiDuelState||aiDuelState.duelRef!==duel||aiDuelState.pieceType!==type){
+   releaseDriver();
+   aiDuelState={
+    duelRef:duel,
+    pieceType:type,
+    prevTargetPos:target.pos.clone(),
+    targetVel:new T.Vector3(),
+    nextThink:now+100,
+    nextSkillCheck:now+400,
+    nextDodge:now+500,
+    nextRetreatEval:now+800,
+    strafeDir:Math.random()<.5?1:-1,
+    aimNoiseYaw:0,
+    aimNoisePitch:0,
+    retreating:false,
+    retreatGoal:null,
+    retreatPath:null,
+    retreatIndex:0,
+    retreatAvoided:new Set(),
+    retreatProgress:now,
+    retreatBest:Infinity,
+    skillsUsed:0,
+    distSum:0,
+    samples:0,
+    lastDist:0,
+    tacticLabel:'接敵・照準',
+    queenThrowAt:0
+   };
+   heldByAI=true;
+  }
+
+  const st=aiDuelState;
+  const maxHP=Math.max(1,currentMaxHP());
+  const hpRatio=hp/maxHP;
+
+  if(dt>.001){
+   const instVx=(target.pos.x-st.prevTargetPos.x)/dt;
+   const instVy=(target.pos.y-st.prevTargetPos.y)/dt;
+   const instVz=(target.pos.z-st.prevTargetPos.z)/dt;
+   const alpha=1-Math.exp(-dt*12);
+   st.targetVel.x+=(T.MathUtils.clamp(instVx,-18,18)-st.targetVel.x)*alpha;
+   st.targetVel.y+=(T.MathUtils.clamp(instVy,-15,15)-st.targetVel.y)*alpha;
+   st.targetVel.z+=(T.MathUtils.clamp(instVz,-18,18)-st.targetVel.z)*alpha;
+  }
+  st.prevTargetPos.copy(target.pos);
+
+  const dx=target.pos.x-x,dz=target.pos.z-z,dy=target.pos.y-y;
+  const horizDist=Math.hypot(dx,dz);
+  const dist3D=Math.hypot(dx,dy,dz);
+  st.lastDist=dist3D;
+  st.distSum+=dist3D;
+  st.samples++;
+
+  // 1. Tactical Retreat & Re-evaluation based on Enemy Position (HP <= 35% -> retreat, HP >= 75% -> resume)
+  const retreatAllowed=$('secretRetreatEnable').checked;
+  if(retreatAllowed&&st.isLiveDuel){
+   if(!st.retreating&&hpRatio<=0.35){
+    st.retreating=true;
+    st.retreatGoal=pickSmartRetreatPoint({x,y,z},target.pos);
+    st.retreatPath=null;
+    st.retreatAvoided.clear();
+    st.nextRetreatEval=now+1200;
+    st.tacticLabel='戦術退避・遮蔽確保';
+   }else if(st.retreating&&hpRatio>=0.75){
+    st.retreating=false;
+    st.retreatPath=null;
+    st.tacticLabel='回復完了・反撃開始';
+   }else if(st.retreating&&now>=st.nextRetreatEval){
+    // Dynamically re-evaluate if the enemy chased us close to our retreat point!
+    st.nextRetreatEval=now+1100;
+    if(st.retreatGoal&&Math.hypot(st.retreatGoal.x-target.pos.x,st.retreatGoal.z-target.pos.z)<6.5){
+     st.retreatGoal=pickSmartRetreatPoint({x,y,z},target.pos);
+     st.retreatPath=null;
+     st.retreatAvoided.clear();
+     st.tacticLabel='追跡察知・退避先変更';
+    }
+   }
+  }else{
+   st.retreating=false;
+  }
+
+  // 2. Predictive Lead Aiming
+  const cw=combatWeights[type]||defaultCombatProfile()[type];
+  const specInfo=pieceCombatSpec[type]||pieceCombatSpec.p;
+  const projSpeed=type==='k'?45:(type==='b'?26:(type==='n'?34:PULSE_SPEED));
+  const flightTime=Math.min(1.1,(dist3D/projSpeed)*prof.leadFactor);
+
+  const aimHeightRatio=T.MathUtils.lerp(0.55,0.82,specInfo.critBias*(level/4));
+  let aimX=target.pos.x+st.targetVel.x*flightTime;
+  let aimY=target.pos.y+target.h*aimHeightRatio+st.targetVel.y*flightTime*.75;
+  let aimZ=target.pos.z+st.targetVel.z*flightTime;
+  if(type==='b'&&orbReady)aimY+=Math.min(1.4,horizDist*.14);
+
+  if(now>=st.nextThink){
+   st.nextThink=now+prof.think*(.85+Math.random()*.3);
+   st.aimNoiseYaw=(Math.random()-.5)*2*prof.aimErr;
+   st.aimNoisePitch=(Math.random()-.5)*prof.aimErr;
+   if(Math.random()<prof.dodgeRate){
+    st.strafeDir=chooseSmartStrafeDir({x,y,z},yaw,target.pos,-st.strafeDir);
+   }
+  }
+
+  const eyeY=y+1.25;
+  const targetYaw=Math.atan2(-(aimX-x),-(aimZ-z))+st.aimNoiseYaw;
+  const targetPitch=T.MathUtils.clamp(Math.atan2(aimY-eyeY,Math.max(.15,Math.hypot(aimX-x,aimZ-z)))+st.aimNoisePitch,-1.35,1.35);
+
+  let desiredYaw=targetYaw,desiredPitch=targetPitch;
+  if(st.retreating&&st.retreatPath&&st.retreatPath[st.retreatIndex]){
+   const wp=st.retreatPath[st.retreatIndex];
+   const wdx=wp.x-x,wdz=wp.z-z;
+   if(Math.hypot(wdx,wdz)>.6&&horizDist>6.5){
+    desiredYaw=Math.atan2(-wdx,-wdz);
+    desiredPitch=Math.max(-.4,Math.min(.4,(wp.y-y)*.15));
+   }
+  }
+  const maxTurn=prof.turn*dt;
+  yaw+=T.MathUtils.clamp(wrapAngle(desiredYaw-yaw),-maxTurn,maxTurn);
+  pitch=T.MathUtils.clamp(pitch+T.MathUtils.clamp(desiredPitch-pitch,-maxTurn,maxTurn),-1.4,1.4);
+  camera.rotation.set(pitch,yaw,0);
+  camera.updateMatrixWorld(true);
+
+  const eyeVec=new T.Vector3(x,eyeY,z);
+  const targetCenterVec=new T.Vector3(target.pos.x,target.pos.y+target.h*.58,target.pos.z);
+  const losClear=hasLineOfSight(eyeVec,targetCenterVec);
+
+  // 3. Tactical Movement, Cover Seeking & Smart Evasion
+  let walkX=0,walkZ=0,wantJump=false,wantDash=false;
+  const idealDist=Math.max(specInfo.minDist,specInfo.idealDist+(cw.distBias||0));
+
+  if(st.retreating){
+   if(!st.retreatPath){
+    const plan=navPlan({x,y,z},st.retreatGoal,props,obstacles,st.retreatAvoided);
+    if(plan&&plan.path.length){
+     st.retreatPath=plan.path;st.retreatIndex=0;st.retreatBest=Infinity;st.retreatProgress=now;
+    }else{
+     // Fallback: run away perpendicular/away from enemy while avoiding walls
+     const awayYaw=Math.atan2(dx,dz)+st.strafeDir*.45;
+     const rx=-Math.sin(awayYaw),rz=-Math.cos(awayYaw);
+     walkX=(rx*Math.cos(yaw)-rz*Math.sin(yaw))*prof.pace;
+     walkZ=(-rx*Math.sin(yaw)-rz*Math.cos(yaw))*prof.pace;
+    }
+   }
+   if(st.retreatPath){
+    const wp=st.retreatPath[st.retreatIndex],prev=st.retreatPath[st.retreatIndex-1];
+    if(!wp){
+     // Arrived at safe spot: hug cover relative to enemy & wait for HP >= 75%
+     st.tacticLabel=`遮蔽待機・自然回復中 (${Math.ceil(hpRatio*100)}%)`;
+     const cover=findTacticalCover({x,y,z},target.pos,true);
+     if(cover&&Math.hypot(cover.x-x,cover.z-z)>.5&&Math.hypot(cover.x-x,cover.z-z)<5.5){
+      const cdx=cover.x-x,cdz=cover.z-z,cd=Math.hypot(cdx,cdz);
+      walkX=(cdx*Math.cos(yaw)-cdz*Math.sin(yaw))/cd*.6;
+      walkZ=(-cdx*Math.sin(yaw)-cdz*Math.cos(yaw))/cd*.6;
+     }else{
+      walkX=st.strafeDir*.2;walkZ=0;
+     }
+    }else{
+     const wdx=wp.x-x,wdz=wp.z-z;
+     const {dy:wdy,d:wd,done,hold}=navPhase(st,wp,prev,x,y,z,props);
+     const err=wd+Math.abs(wdy)*1.5;
+     if(done){
+      if(prev)navRemember(prev,wp,true);
+      st.retreatIndex++;st.retreatBest=Infinity;st.retreatProgress=now;
+     }else{
+      if(err<st.retreatBest-.06){st.retreatBest=err;st.retreatProgress=now;}
+      if(now-st.retreatProgress>2600){
+       if(prev){navRemember(prev,wp,false);st.retreatAvoided.add(prev.key+'>'+wp.key);}
+       st.retreatPath=null;
+      }else if(wd>.05){
+       const spd=Math.min(prof.pace,Math.max(.38,wd*.85));
+       walkX=(wdx*Math.cos(yaw)-wdz*Math.sin(yaw))/wd*spd;
+       walkZ=(-wdx*Math.sin(yaw)-wdz*Math.cos(yaw))/wd*spd;
+       if(hold)wantJump=true;
+      }
+     }
+    }
+   }
+   if(type==='p'&&st>=99&&horizDist<13)wantDash=true;
+  }else{
+   const strafeMag=(.45+(cw.strafeBias||0))*prof.pace;
+   const underFire=target.attacking&&horizDist<18;
+   walkX=st.strafeDir*(underFire?Math.min(1,strafeMag*1.35):strafeMag);
+
+   if(!losClear&&horizDist>3.5){
+    st.tacticLabel='射線確保・回り込み';
+    walkX=st.strafeDir*prof.pace;
+    walkZ=prof.pace*.6;
+    if(now>=st.nextDodge){wantJump=true;st.nextDodge=now+850;}
+   }else if(underFire&&hpRatio<.68&&level>=2){
+    const cover=findTacticalCover({x,y,z},target.pos,false);
+    if(cover&&Math.hypot(cover.x-x,cover.z-z)<7.5){
+     st.tacticLabel='遮蔽物利用・回避機動';
+     const cdx=cover.x-x,cdz=cover.z-z,cd=Math.hypot(cdx,cdz);
+     if(cd>.45){
+      walkX=(cdx*Math.cos(yaw)-cdz*Math.sin(yaw))/cd*prof.pace;
+      walkZ=(-cdx*Math.sin(yaw)-cdz*Math.cos(yaw))/cd*prof.pace;
+     }
+    }else{
+     st.tacticLabel='回避機動・交戦';
+    }
+   }else{
+    if(horizDist>idealDist+1.2){
+     st.tacticLabel='間合い詰め';
+     walkZ=prof.pace;
+    }else if(horizDist<specInfo.minDist&&type!=='k'){
+     st.tacticLabel='距離確保・引き撃ち';
+     walkZ=-prof.pace*.82;
+    }else{
+     st.tacticLabel='最適距離・制圧射撃';
+     walkZ=0;
+    }
+   }
+
+   const stepX=x+(walkX*Math.cos(yaw)-walkZ*Math.sin(yaw))*.75;
+   const stepZ=z+(-walkX*Math.sin(yaw)-walkZ*Math.cos(yaw))*.75;
+   if(roomMotionBlocked(x,y,z,stepX,y,stepZ)||dy>.65){
+    wantJump=true;
+   }else if(underFire&&now>=st.nextDodge&&Math.random()<prof.dodgeRate*.38){
+    wantJump=true;
+    st.nextDodge=now+1200+Math.random()*700;
+   }
+   if(type==='p'&&st>=99&&(horizDist>11||underFire&&hpRatio<.55))wantDash=true;
+  }
+
+  move=[T.MathUtils.clamp(walkX,-1,1),T.MathUtils.clamp(walkZ,-1,1)];
+  held=false;
+  if(wantJump&&!crownMotion&&!linkMotion){
+   const floor=Math.max(supportHeight(props,x,z,y,y-.08),cargoFloor(x,z,y,y-.08));
+   if(vy<=.01&&Math.abs(y-floor)<.08)jump();
+   jumpHeld=true;
+  }else{
+   jumpHeld=(floatTime>0&&(dy>.35||st.retreating));
+  }
+  if(wantDash&&type==='p'&&st>=99)dash();
+
+  if(glide>0&&type==='b'){
+   pitch=st.retreating?T.MathUtils.clamp(pitch,-.12,.05):T.MathUtils.clamp(targetPitch,-.45,.25);
+  }
+
+  // 4. Situational Guard
+  const canGuardPiece=['p','b','k'].includes(type);
+  const shouldGuard=canGuardPiece&&guardWait<=0&&!st.retreating&&target.attacking&&horizDist<16&&Math.random()<prof.guardRate;
+  if(shouldGuard&&!guard){
+   guard=true;guardCount=0;$('aim').classList.add('pressed');
+  }else if(!shouldGuard&&guard){
+   guard=false;guardWait=guardCount?1:.2;guardCount=0;$('aim').classList.remove('pressed');
+  }
+
+  if(type==='r'){
+   const wantScope=!st.retreating&&losClear&&horizDist>11&&level>=2;
+   if(wantScope&&!aim){aim=true;$('aim').classList.add('on');$('dot').classList.toggle('focus',true);}
+   else if(!wantScope&&aim){aim=false;$('aim').classList.remove('on');$('dot').classList.toggle('focus',false);}
+  }
+
+  // 5. Piece-Specific Unique Skills
+  const skillsAllowed=$('secretSkillEnable').checked;
+  if(skillsAllowed&&now>=st.nextSkillCheck&&!linkMotion&&!crownMotion){
+   st.nextSkillCheck=now+Math.max(420,prof.think*1.7);
+   const useRoll=Math.random()<prof.skillAggro*(cw.skillRate||.6);
+
+   if(type==='p'){
+    const hasLiveMinion=Array.from(summons.values()).some(v=>v.local&&v.alive);
+    if(!hasLiveMinion&&cool[0]<=0){skill(0);st.skillsUsed++;st.tacticLabel='雑兵召喚・連携攻撃';}
+   }else if(type==='r'){
+    if(st.retreating&&cool[0]<=0&&horizDist<11){
+     yaw=wrapAngle(Math.atan2(dx,dz));pitch=.22;camera.rotation.set(pitch,yaw,0);
+     skill(0);st.skillsUsed++;st.tacticLabel='フック緊急離脱';
+    }else if(cool[1]<=0&&!placingWall&&(st.retreating||target.attacking&&hpRatio<.7)&&useRoll){
+     skill(1);const underfoot=wallAtFeet();clearGuide();skill(1,true,underfoot);
+     st.skillsUsed++;st.tacticLabel='城壁展開・防御陣地';
+    }else if(!st.retreating&&dy>1.2&&cool[0]<=0&&useRoll){
+     skill(0);st.skillsUsed++;st.tacticLabel='フック高所移動';
+    }
+   }else if(type==='n'){
+    if(cool[0]<=0&&losClear&&horizDist<22&&useRoll){skill(0);st.skillsUsed++;st.tacticLabel='追尾の光・誘導射撃';}
+    else if(!st.retreating&&cool[1]<=0&&horizDist>3.2&&horizDist<8.5&&losClear&&Math.abs(dy)<1.2&&useRoll){
+     skill(1);st.skillsUsed++;st.tacticLabel='ナイト突進攻撃';
+    }
+   }else if(type==='b'){
     const floor=Math.max(supportHeight(props,x,z,y,y-.08),cargoFloor(x,z,y,y-.08));
-    const grounded=Math.abs(y-floor)<.08&&Math.abs(vy)<.1;
-    const leap=labCrownDestination(n,d,dy,dir,grounded);
-    if(leap){r.skillAt=now+1200;launchCrown(leap);return;}
-    const clear=navClear(x,y+.65,z,props,obstacles)&&y+2.2<climbLimit;
-    const mode=labMobilityChoice(type,dy,d,Math.abs(y-floor)<.08&&Math.abs(vy)<.1,canStartGlide(y,floor,vy)&&vy<0&&Math.abs(wrapAngle(dir-yaw))<.25,clear,cool[1]<=0);
-    if(!mode)return;r.skillAt=now+1200;skill(1);if(mode===2&&glide>0){r.autoGlide=true;pitch=-.22;}
-  }
-  function navTick(dt,now){if(!navRun)return;if(!active||room||duel||document.hidden||!soundPanel.hidden){navStop('中断');return;}const r=navRun,n=r.path[r.index],prev=r.path[r.index-1];if(!n){navStop('目的地に到着');return;}const dx=n.x-x,dz=n.z-z,{dy,d,phase,done,hold}=navPhase(r,n,prev,x,y,z,props),error=d+Math.abs(dy)*1.5;if(done){if(prev)navRemember(prev,n,true);r.index++;r.best=Infinity;r.progress=now;r.rising=false;move=[0,0];jumpHeld=false;window.cbNavLabClimb=false;return;}if(error<r.best-.06){r.best=error;r.progress=now;}if(now-r.progress>3200){if(prev){navRemember(prev,n,false);r.avoided.add(prev.key+'>'+n.key);}if(++r.retries>6){navStop('移動できないため停止');return;}navReplan(now);return;}const dir=Math.atan2(-dx,-dz);if(d>.025)yaw+=Math.max(-3*dt,Math.min(3*dt,wrapAngle(dir-yaw)));pitch*=Math.max(0,1-3*dt);const speed=Math.min(.85,Math.max(.16,d*.7));move=d>.025?[(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*speed,(-dx*Math.sin(yaw)-dz*Math.cos(yaw))/d*speed]:[0,0];jumpHeld=hold;window.cbNavLabClimb=hold;held=false;labMobility(r,n,dy,d,dir,now);if(hold&&!climbing&&dy>.09&&dy<.85&&now>=r.jumpAt){jump();r.jumpAt=now+850;}navHud.firstElementChild.textContent=`AI 空間探索 · ${r.goal.label} · ${r.mobility&&crownMotion?'跳躍':r.mobility&&floatTime>0?'浮遊':r.autoGlide&&glide>0?'滑空':phase} · ${Math.min(r.index+1,r.path.length)}/${r.path.length}`;}
-  // Demonstration records only validated static-room waypoints in the practice lab.
-  function teachWaypoint(px,py,pz,items,blocks){const cx=Math.round(px/NAV_STEP)*NAV_STEP,cz=Math.round(pz/NAV_STEP)*NAV_STEP;if(Math.hypot(cx-px,cz-pz)>.95)return null;const hs=[ROOM_FLOOR];for(const o of items)if(!o.roof&&!o.roomWall&&o.h<=climbLimit&&propDistance(o,px,pz)<=.025&&propDistance(o,cx,cz)<=.025)hs.push(o.h);const h=hs.find(h=>Math.abs(h-py)<.09);if(h===undefined||!navClear(cx,h+.025,cz,items,blocks))return null;return {x:cx,z:cz,y:h,key:`${cx},${cz},${Math.round(h*100)/100}`};}
-  function teachStop(message='記録終了'){if(!navTeaching)return;const r=navTeaching;navTeaching=null;navHud.hidden=true;$('secretTeachStats').textContent=`${message}：${r.count} 経路を記憶に反映`;navStats();say('移動指導：'+r.count+' 経路');}
-  function teachStart(){if(!labPractice()){$('secretTeachStats').textContent='練習アリーナ専用です';return;}navStop();teachStop();soundPanel.hidden=true;navTeaching={started:performance.now(),next:0,last:null,lastAt:0,count:0,seen:new Set()};navHud.lastElementChild.textContent='記録終了';navHud.hidden=false;}
-  function teachTick(now){const r=navTeaching;if(!r)return;if(!active||room||duel||document.hidden||!soundPanel.hidden){teachStop('記録終了');return;}if(now-r.started>=45000){teachStop('45秒の記録終了');return;}if(now<r.next)return;r.next=now+150;const n=teachWaypoint(x,y,z,props,obstacles);if(n){const a=r.last;if(a&&a.key!==n.key&&now-r.lastAt<6500&&Math.abs(n.x-a.x)+Math.abs(n.z-a.z)===NAV_STEP&&Math.abs(n.y-a.y)<=6.2){const key=a.key+'>'+n.key;if(!r.seen.has(key)){r.seen.add(key);navRemember(a,n,true);r.count++;}}r.last=n;r.lastAt=now;}navHud.firstElementChild.textContent=`移動記録中 · ${r.count} 経路 · 残り ${Math.ceil((45000-now+r.started)/1000)}秒`;}
-  $('secretNavStart').onclick=navStart;$('secretTeachStart').onclick=teachStart;navHud.lastElementChild.onclick=()=>{if(navTeaching)teachStop();else navStop();};$('secretNavReset').onclick=()=>{if(navRun||navTeaching)return;navMemory={};try{localStorage.removeItem(NAV_MEMORY);}catch{}navStats('記憶を消去');};navStats();
-  const navManual=()=>{endLabGuard();navStop('手動操作へ復帰');};renderer.domElement.addEventListener('pointerdown',navManual,true);for(const id of ['fire','jump','dash','skill1','skill2','aim','change','boardback'])$(id).addEventListener('pointerdown',navManual,true);window.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','KeyF','KeyQ','KeyE','KeyC','Space','ShiftLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))navManual();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden){navStop('中断');teachStop('中断');}});
-  // Online toy-room waypoint assistance. Normal movement, jump and optional traversal abilities.
-  // Mobility choices depend solely on the selected fixed waypoint, self state and static furniture.
-  // No opponent tracking, targeting, automatic attack, or automated camera rotation.
-  function onlineWaypointAction({dy,d,hold,phase,grounded,climbingNow,level,stamina}){
-    const pace=[0,.50,.65,.80,.90][Math.max(1,Math.min(4,level))];
-    if(d<=.025)return {phase:hold?'登攀待ち':'着地待ち',speed:0,hold:!!hold,jump:false};
-    const speed=Math.min(pace,Math.max(.16,d*.7));
-    // Never spend stamina on a sprint; slow the final approach for accurate footing.
-    const near=d<.45,step=hold&&grounded&&!climbingNow&&dy>.09&&dy<.85;
-    return {phase:hold?phase:dy<-.15?'降りる':near?'足場へ進入':'通常移動',speed:near?Math.min(speed,.32):speed,hold:!!hold,jump:step};
-  }
-  function onlineNavSnapshot(){
-    const floor=Math.max(supportHeight(props,x,z,y,y-.08),cargoFloor(x,z,y,y-.08));
-    return {floor,grounded:Math.abs(y-floor)<.08&&Math.abs(vy)<.1,climbingNow:climbing,stamina:Math.max(0,st),hp:Math.max(0,hp),cooldown:Math.max(0,cool[1]),level:duelLevels[ownSide()]};
-  }
-  function onlineMobilityChoice(kind,dy,d,grounded,airborne,heading,p,clear,readySkill){
-    if(!readySkill||!clear)return 0;
-    if(kind==='q'&&grounded&&dy>1.0&&d>.5)return 1;
-    if(kind==='b'&&airborne&&dy<-.9&&d>1.35&&Math.abs(heading)<.20&&p<-.12)return 2;
-    return 0;
-  }
-  function onlineMobilityClear(n,kind){
-    const staticProps=props.filter(o=>!o.wallKey);
-    if(kind==='q'){
-      // Check the vertical space above the current position before using a normal float.
-      const top=Math.min(n.y+.25,y+2.2);
-      if(top>=climbLimit)return false;
-      for(let h=y+.1;h<=top+.001;h+=.15)if(!navClear(x,h,z,staticProps,[]))return false;
-      return navClear(x,top,z,staticProps,[]);
+    if(cool[1]<=0&&glide<=0&&canStartGlide(y,floor,vy)&&(st.retreating||horizDist>6.5)){
+     skill(1);st.skillsUsed++;st.tacticLabel='滑空機動';
+    }else if(cool[0]<=0&&!orbReady&&horizDist<10.5&&useRoll){
+     skill(0);st.skillsUsed++;st.tacticLabel='魔導爆弾準備';
+    }else if(orbReady&&horizDist<10.5){
+     releaseOrb();st.tacticLabel='爆弾投擲';
     }
-    if(kind==='b'){
-      for(let t=0;t<=1.001;t+=.1)if(!navClear(x+(n.x-x)*t,y+(n.y+.04-y)*t,z+(n.z-z)*t,staticProps,[]))return false;
-      return true;
+   }else if(type==='q'){
+    if(grabbed){
+     if(now>=st.queenThrowAt&&losClear){
+      const o=grabbed;grabbed=null;releaseQueenProp(o);setSkillCooldown(0,4);ring(profiles.q[7]);
+      st.tacticLabel='念動力・駒投擲！';
+     }
+    }else if(cool[0]<=0&&losClear&&useRoll){
+     const nearPieces=queenNearbyPieces(obstacles,x,y,z,room?myWhite:turn,duel?.target,duel?.remoteGrab);
+     if(nearPieces.length){skill(0);if(grabbed){st.skillsUsed++;st.queenThrowAt=now+360;st.tacticLabel='念動力捕捉';}}
     }
-    return false;
-  }
-  function onlineMobilityRelease(r){
-    if(!r)return;
-    if(r.autoGlide&&type==='b'&&glide>0)endGlide();
-    r.autoGlide=false;r.autoFloat=false;
-    // Floating continues under normal physics until the original ability expires;
-    // only the AI-owned ascent input is released by onlineNavRelease.
-  }
-  function onlineMobilityTick(r,n,dy,d,now,state){
-    if(!r.mobility)return;
-    const heading=wrapAngle(Math.atan2(x-n.x,z-n.z)-yaw);
-    if(r.autoGlide){
-      if(glide<=0)r.autoGlide=false;
-      else if(d<.7||dy>-.15||Math.abs(heading)>.35){endGlide();r.autoGlide=false;}
-      else{r.phase='滑空';jumpHeld=false;return;}
+    if(cool[1]<=0&&floatTime<=0&&(st.retreating||dy>.8||target.attacking&&hpRatio<.6)&&useRoll){
+     skill(1);st.skillsUsed++;st.tacticLabel='自由浮遊・空中戦';
     }
-    if(r.autoFloat){
-      if(floatTime<=0)r.autoFloat=false;
-      else{r.phase='浮遊';jumpHeld=dy>.35&&d>.3;return;}
+   }else if(type==='k'){
+    if(cool[0]<=0&&horizDist<7.0&&!st.retreating&&useRoll){
+     skill(0);st.skillsUsed++;st.tacticLabel='王の力場展開';
+    }else if(cool[1]<=0&&!crownMotion&&!linkMotion){
+     if(st.retreating){
+      const awayYaw=Math.atan2(dx,dz);
+      const tx=T.MathUtils.clamp(x-Math.sin(awayYaw)*7.5,-ARENA+1.5,ARENA-1.5);
+      const tz=T.MathUtils.clamp(z-Math.cos(awayYaw)*7.5,-ARENA+1.5,ARENA-1.5);
+      launchCrown(new T.Vector3(tx,crownSupport(tx,tz,y,ROOM_FLOOR)+.055,tz));
+      st.skillsUsed++;st.tacticLabel='王の跳躍・緊急離脱';
+     }else if(horizDist>2.8&&horizDist<=CROWN_MAX_DISTANCE&&Math.random()<prof.crownChance){
+      const lx=T.MathUtils.clamp(target.pos.x+st.targetVel.x*.45,-ARENA+1.5,ARENA-1.5);
+      const lz=T.MathUtils.clamp(target.pos.z+st.targetVel.z*.45,-ARENA+1.5,ARENA-1.5);
+      launchCrown(new T.Vector3(lx,crownSupport(lx,lz,y,ROOM_FLOOR)+.055,lz));
+      st.skillsUsed++;st.tacticLabel='王の跳躍・強襲';
+     }
     }
-    if(now<r.skillAt||state.climbingNow||glide>0||floatTime>0||linkMotion||crownMotion||!(type==='q'||type==='b'))return;
-    const mode=onlineMobilityChoice(type,dy,d,state.grounded,canStartGlide(y,state.floor,vy)&&vy<0,heading,pitch,onlineMobilityClear(n,type),state.cooldown<=0);
-    if(!mode)return;
-    r.skillAt=now+1200;
-    skill(1);
-    if(mode===1&&floatTime>0){r.autoFloat=true;r.phase='浮遊';jumpHeld=true;}
-    if(mode===2&&glide>0){r.autoGlide=true;r.phase='滑空';jumpHeld=false;}
+   }
   }
-  // Optional HP-linked fixed waypoint. No opponent information or attack history.
-  function onlineHPMode(mode,ratio,enabled){
-    if(!enabled||!Number.isFinite(ratio))return 'normal';
-    if(mode==='waiting')return ratio>=.75?'normal':'waiting';
-    if(mode==='return')return 'return';
-    return ratio<=.30?'return':'normal';
-  }
-  function onlineHPSwitch(r,mode){
-    onlineNavRelease();r.hpMode=mode;r.goal=mode==='normal'?r.normalGoal:r.hpGoal;
-    r.path=null;r.done=false;r.arrived=false;r.retries=0;r.avoided=new Set();r.phase='経路計算';
-  }
-  function onlineHPArrive(r){
-    if(r.hpEnabled&&r.hpMode==='return'){
-      onlineNavRelease();r.hpMode='waiting';r.path=null;r.phase='指定地点で待機';return;
-    }
-    if(r.hpEnabled){onlineNavRelease();r.arrived=true;r.path=null;r.phase='到着・HP確認';return;}
-    onlineNavFinish('目的地付近に到着');
-  }
-  let onlineNav=null;
-  function onlineNavRelease(){if(!onlineNav)return;onlineMobilityRelease(onlineNav);if(!onlineNav.owns)return;move=[0,0];jumpHeld=false;held=false;onlineNav.owns=false;}
-  function onlineNavReset(){onlineNavRelease();onlineNav=null;}
-  function onlineNavStatus(){const r=onlineNav;if(!r)return '待機';if(r.done)return '終了・'+r.phase;if(r.hpMode==='waiting'||r.arrived)return r.phase+' · HP '+Math.ceil(hp)+' / '+Math.ceil(currentMaxHP());if(!r.owns)return '待機';const a=r.state;return (r.hpMode==='return'?'HP連動・':'中・')+r.phase+' → '+r.goal.label+' '+Math.min(r.index+1,r.path?.length||1)+'/'+(r.path?.length||1)+(a?' · HP '+Math.ceil(a.hp)+' / ST '+Math.ceil(a.stamina)+' / Ⅱ '+(a.cooldown>0?Math.ceil(a.cooldown)+'s':'可'):'');}
-  // Save successful static-room transitions only, not match events, damage or opponent data.
-  function onlineNavLearn(a,b){
-    if(!a||!b||a.key===b.key)return false;
-    const staticProps=props.filter(o=>!o.wallKey);
-    if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)!==NAV_STEP||Math.abs(a.y-b.y)>6.2)return false;
-    if(!navOnTop(a,a.x,a.y,a.z,staticProps)||!navOnTop(b,b.x,b.y,b.z,staticProps))return false;
-    if(!navClear(a.x,a.y+.025,a.z,staticProps,[])||!navClear(b.x,b.y+.025,b.z,staticProps,[]))return false;
-    navRemember(a,b,true);return true;
-  }
-  function onlineNavFinish(text){if(!onlineNav)return;onlineNavRelease();onlineNav.done=true;onlineNav.phase=text;say('移動補助：'+text);}
-  function onlineNavCanRun(){return !!room&&connected&&ready&&active&&duel?.phase==='play'&&!duel.terminalAt&&hp>0&&!document.hidden&&soundPanel.hidden&&duelLevels[ownSide()]>0;}
-  function onlineNavReplan(now){const r=onlineNav;if(!r)return false;const plan=navPlan({x,y,z},r.goal,r.hpEnabled?props.filter(o=>!o.wallKey):props,r.hpEnabled?[]:obstacles,r.avoided);if(!plan){onlineNavFinish('別経路なし');return false;}r.path=plan.path;r.index=0;r.best=Infinity;r.progress=now;r.jumpAt=now;r.rising=false;r.phase='経路計算';r.checkAt=now+750;return true;}
-  function onlineNavTick(dt,now){
-    if(!room||!duel||duel.terminalAt||hp<=0||!duelLevels[ownSide()]){onlineNavReset();return;}
-    if(onlineNav&&onlineNav.round!==duel)onlineNavReset();
-    if(!onlineNavCanRun()){if(onlineNav?.owns){onlineNavRelease();onlineNav.path=null;}if(onlineNav&&!connected){onlineNavFinish('通信切断');duelLevels[ownSide()]=0;}return;}
-    if(!onlineNav){const normalGoal=navGoals[$('secretDuelNavGoal').value]||navGoals.board;onlineNav={round:duel,goal:normalGoal,normalGoal,hpGoal:navGoals[$('secretHPGoal').value]||navGoals.floor,hpEnabled:$('secretHPWaypoint').checked,hpMode:'normal',arrived:false,path:null,owns:false,done:false,avoided:new Set(),retries:0,phase:'経路計算',mobility:$('secretOnlineMobility').checked,skillAt:0,autoFloat:false,autoGlide:false};}
-    const r=onlineNav;if(r.done)return;
-    const ratio=hp/Math.max(1,currentMaxHP()),mode=onlineHPMode(r.hpMode,ratio,r.hpEnabled);
-    if(mode!==r.hpMode)onlineHPSwitch(r,mode);
-    if(r.hpMode==='waiting'||r.arrived)return;
-    if(!r.path&&!onlineNavReplan(now))return;
-    const n=r.path[r.index],prev=r.path[r.index-1];if(!n){onlineHPArrive(r);return;}
-    const dx=n.x-x,dz=n.z-z,{dy,d,phase,done,hold}=navPhase(r,n,prev,x,y,z,props),error=d+Math.abs(dy)*1.5;
-    r.owns=true;r.state=onlineNavSnapshot();const action=onlineWaypointAction({...r.state,dy,d,hold,phase});r.phase=action.phase;
-    if(now>=r.checkAt){r.checkAt=now+750;if(prev&&Math.abs(n.y-prev.y)<.04&&Math.abs(dy)<.1&&!navClear(n.x,n.y+.025,n.z,props,[])){r.avoided.add(prev.key+'>'+n.key);onlineNavRelease();if(++r.retries>Math.min(6,2+duelLevels[ownSide()])){onlineNavFinish('経路変更上限');return;}onlineNavReplan(now);return;}}
-    if(done){if(r.autoGlide){endGlide();r.autoGlide=false;}if(prev&&!r.hpEnabled)onlineNavLearn(prev,n);r.index++;r.best=Infinity;r.progress=now;r.rising=false;move=[0,0];jumpHeld=false;return;}
-    if(error<r.best-.06){r.best=error;r.progress=now;}
-    if(now-r.progress>3200){if(prev)r.avoided.add(prev.key+'>'+n.key);onlineNavRelease();if(++r.retries>Math.min(6,2+duelLevels[ownSide()])){onlineNavFinish('移動が停滞');return;}onlineNavReplan(now);return;}
-    const speed=action.speed;
-    move=d>.025?[(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*speed,(-dx*Math.sin(yaw)-dz*Math.cos(yaw))/d*speed]:[0,0];
-    jumpHeld=action.hold;held=false;onlineMobilityTick(r,n,dy,d,now,r.state);if(action.jump&&!r.autoFloat&&!r.autoGlide&&now>=r.jumpAt){jump();r.jumpAt=now+850;}
-  }
-  $('secretDuelNavGoal').onchange=$('secretOnlineMobility').onchange=$('secretHPWaypoint').onchange=$('secretHPGoal').onchange=()=>{onlineNavReset();sync();};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&room&&duel&&duelLevels[ownSide()]){onlineNavReset();duelLevels[ownSide()]=0;sync();}});
-  window.addEventListener('blur',()=>{endLabGuard();if(room&&duel&&duelLevels[ownSide()]){onlineNavReset();duelLevels[ownSide()]=0;sync();}});
-  window.cbSecretFrame=(dt,now)=>{if(room){releaseDriver();onlineNavTick(dt,now);}else{onlineNavReset();driverTick(dt,now);}navTick(dt,now);teachTick(now);labPreviewTick(now);};
 
- // A single board action at a time, only while the normal board accepts moves.
- setInterval(()=>{sync();observations();if(room){if(!active&&!duel)shareConsent();if(!onlineAllowed()){lastKey='';return;}}const level=levels[currentSide()];if(room&&consentSignature!==JSON.stringify(poseAI())){lastKey='';return;}if(!level||document.hidden||!soundPanel.hidden||active||duel||pending||$('boardpanel').style.display!=='flex'||!boardCanMove()){lastKey='';return;}const k=board.join('')+':'+turn+':'+matchLog.length;if(lastKey!==k){lastKey=k;readyAt=performance.now()+700;return;}if(performance.now()<readyAt)return;readyAt=Infinity;const o=choose(board,turn,level);if(o&&boardCanMove()&&(!room||onlineAllowed()&&consentSignature===JSON.stringify(poseAI()))&&soundPanel.hidden&&levels[currentSide()])commitBoardMove(o.f,o.m);},200);
+  // 6. Primary Weapon Firing
+  const aimError=Math.abs(wrapAngle(targetYaw-yaw));
+  const maxRange=type==='k'?KING_REACH:(type==='b'?12.5:24.5);
+  const canAttack=!guard&&!crownMotion&&!linkMotion&&dist3D<=maxRange&&aimError<(type==='k'?.55:.28)&&(losClear||type==='k');
 
+  if(type==='n'){
+   fireHeld=false;
+   const targetCharge=level>=3?1.08:(.55+level*.12);
+   if(canAttack&&!st.retreating){
+    if(fireCD<=0&&!chargeHeld)beginCharge();
+    if(chargeHeld&&chargeTime>=targetCharge)endCharge(true);
+   }else if(chargeHeld){
+    endCharge(false);
+   }
+  }else if(type==='b'&&orbReady){
+   fireHeld=false;
+   if(canAttack)releaseOrb();
+  }else{
+   fireHeld=canAttack&&(!st.retreating||horizDist<5.5);
+  }
+ }
+
+ // ============================================================================
+ // 7. DEFENDER / OPPONENT-SIDE FULL AUTONOMOUS COMBAT AI (`cbSecretTargetDuel`)
+ // Enables true 3D AI vs AI duels in Spectator Mode & Local Duel AI!
+ // ============================================================================
+ function targetObstacleBlocked(o,nx,nz,py){
+  const r=(o.radius??.58)*.75,h=o.fallen?.72:o.h;
+  if(Math.abs(nx)>ARENA-.8||Math.abs(nz)>ARENA-.8)return true;
+  for(const p of props){
+   if(p.roof)continue;
+   if(py>=p.h-.03||py+h<=(p.base??0)+.03)continue;
+   if(propDistance(p,nx,nz)<r)return true;
+  }
+  for(const q of obstacles){
+   if(q===o||!q.g.visible||q===grabbed)continue;
+   const qy=q.g.position.y,qh=q.fallen?.72:q.h;
+   if(py>=qy+qh-.03||py+h<=qy+.03)continue;
+   if(Math.hypot(nx-q.x,nz-q.z)<r+(q.radius??.58)*.75)return true;
+  }
+  if(Math.hypot(nx-x,nz-z)<r+.35&&py<y+1.4&&py+h>y)return true;
+  return false;
+ }
+
+ function targetSupportHeight(o,px,pz,py,ny){
+  const r=(o.radius??.58)*.6;
+  let floor=Math.max(ROOM_FLOOR,cargoFloor(px,pz,py,ny));
+  for(const p of props){
+   if(p.roof||p.roomWall)continue;
+   if(propDistance(p,px,pz)<=r&&py>=p.h-.08&&ny<=p.h)floor=Math.max(floor,p.h);
+  }
+  return floor;
+ }
+
+ window.cbSecretTargetDuel=(d,dt)=>{
+  if(room||!d||d.phase!=='play'||d.terminalAt||hp<=0||!d.target||d.target.hp<=0)return false;
+  const defSide=defenderDuelSide();
+  const level=duelLevels[defSide];
+  if(!level&&!spectatorMode)return false;
+  const effLevel=level||3;
+  const prof=aiCombatProfiles[effLevel]||aiCombatProfiles[3];
+  const o=d.target;
+  const k=o.type;
+  const now=performance.now();
+
+  if(!targetDuelState||targetDuelState.duelRef!==d||targetDuelState.obj!==o){
+   targetDuelState={
+    duelRef:d,
+    obj:o,
+    vy:0,
+    cool:[0,0],
+    fireCD:1.2,
+    chargeTime:0,
+    charging:false,
+    glideTime:0,
+    floatTime:0,
+    rushTime:0,
+    rushHit:false,
+    kingFieldTime:0,
+    crownMotion:null,
+    linkMotion:null,
+    guarding:false,
+    guardWait:0,
+    guardCount:0,
+    homingTime:0,
+    prevPlayerPos:new T.Vector3(x,y,z),
+    playerVel:new T.Vector3(),
+    nextThink:now+150,
+    nextSkill:now+600,
+    nextDodge:now+700,
+    nextRetreatEval:now+900,
+    strafeDir:Math.random()<.5?1:-1,
+    aimNoiseYaw:0,
+    aimNoisePitch:0,
+    retreating:false,
+    retreatGoal:null,
+    retreatPath:null,
+    retreatIndex:0,
+    retreatAvoided:new Set(),
+    retreatProgress:now,
+    retreatBest:Infinity,
+    tacticLabel:'迎撃・照準'
+   };
+  }
+
+  const ts=targetDuelState;
+  const pos=o.g.position;
+  const maxTargetHP=Math.max(1,d.max||profiles[k][1]);
+  const hpRatio=o.hp/maxTargetHP;
+
+  // Estimate player/attacker 3D velocity for predictive lead aiming
+  if(dt>.001){
+   const vx=(x-ts.prevPlayerPos.x)/dt;
+   const vyEst=(y-ts.prevPlayerPos.y)/dt;
+   const vz=(z-ts.prevPlayerPos.z)/dt;
+   const a=1-Math.exp(-dt*12);
+   ts.playerVel.x+=(T.MathUtils.clamp(vx,-18,18)-ts.playerVel.x)*a;
+   ts.playerVel.y+=(T.MathUtils.clamp(vyEst,-15,15)-ts.playerVel.y)*a;
+   ts.playerVel.z+=(T.MathUtils.clamp(vz,-18,18)-ts.playerVel.z)*a;
+  }
+  ts.prevPlayerPos.set(x,y,z);
+
+  ts.cool[0]=Math.max(0,ts.cool[0]-dt);
+  ts.cool[1]=Math.max(0,ts.cool[1]-dt);
+  ts.fireCD=Math.max(0,ts.fireCD-dt);
+  ts.guardWait=Math.max(0,ts.guardWait-dt);
+  ts.glideTime=Math.max(0,ts.glideTime-dt);
+  ts.floatTime=Math.max(0,ts.floatTime-dt);
+  ts.rushTime=Math.max(0,ts.rushTime-dt);
+  ts.kingFieldTime=Math.max(0,ts.kingFieldTime-dt);
+  ts.homingTime=Math.max(0,ts.homingTime-dt);
+  o.kingFieldTime=ts.kingFieldTime;
+  o.remoteBowBlue=ts.homingTime>0;
+
+  const dx=x-pos.x,dz=z-pos.z,dy=y-pos.y;
+  const horizDist=Math.hypot(dx,dz);
+  const dist3D=Math.hypot(dx,dy,dz);
+  const playerPos=new T.Vector3(x,y,z);
+
+  // 1. Tactical Retreat & Recovery Hysteresis for Defender AI
+  const retreatAllowed=$('secretRetreatEnable').checked;
+  if(retreatAllowed){
+   if(!ts.retreating&&hpRatio<=0.35){
+    ts.retreating=true;
+    ts.retreatGoal=pickSmartRetreatPoint({x:pos.x,y:pos.y,z:pos.z},playerPos);
+    ts.retreatPath=null;
+    ts.retreatAvoided.clear();
+    ts.nextRetreatEval=now+1200;
+    ts.tacticLabel='戦術退避・遮蔽確保';
+   }else if(ts.retreating&&hpRatio>=0.75){
+    ts.retreating=false;
+    ts.retreatPath=null;
+    ts.tacticLabel='回復完了・反撃';
+   }else if(ts.retreating&&now>=ts.nextRetreatEval){
+    ts.nextRetreatEval=now+1100;
+    if(ts.retreatGoal&&Math.hypot(ts.retreatGoal.x-x,ts.retreatGoal.z-z)<6.5){
+     ts.retreatGoal=pickSmartRetreatPoint({x:pos.x,y:pos.y,z:pos.z},playerPos);
+     ts.retreatPath=null;
+     ts.retreatAvoided.clear();
+     ts.tacticLabel='追跡察知・退避先変更';
+    }
+   }
+  }else{
+   ts.retreating=false;
+  }
+
+  // 2. Predictive Lead Aiming
+  const cw=combatWeights[k]||defaultCombatProfile()[k];
+  const specInfo=pieceCombatSpec[k]||pieceCombatSpec.p;
+  const projSpeed=k==='k'?45:(k==='b'?26:(k==='n'?34:PULSE_SPEED));
+  const flightTime=Math.min(1.1,(dist3D/projSpeed)*prof.leadFactor);
+  const aimX=x+ts.playerVel.x*flightTime;
+  const aimY=y+0.88+ts.playerVel.y*flightTime*.75;
+  const aimZ=z+ts.playerVel.z*flightTime;
+
+  if(now>=ts.nextThink){
+   ts.nextThink=now+prof.think*(.85+Math.random()*.3);
+   ts.aimNoiseYaw=(Math.random()-.5)*2*prof.aimErr;
+   ts.aimNoisePitch=(Math.random()-.5)*prof.aimErr;
+   if(Math.random()<prof.dodgeRate){
+    ts.strafeDir=chooseSmartStrafeDir({x:pos.x,y:pos.y,z:pos.z},o.g.rotation.y,playerPos,-ts.strafeDir);
+   }
+  }
+
+  const targetYaw=Math.atan2(aimX-pos.x,aimZ-pos.z)+ts.aimNoiseYaw;
+  o.g.rotation.y+=T.MathUtils.clamp(wrapAngle(targetYaw-o.g.rotation.y),-prof.turn*dt,prof.turn*dt);
+
+  const eyeVec=new T.Vector3(pos.x,pos.y+Math.min(1.35,o.h*.65),pos.z);
+  const playerCenterVec=new T.Vector3(x,y+.9,z);
+  const losClear=hasLineOfSight(eyeVec,playerCenterVec);
+
+  // 3. Special Active Motion (Crown Leap / Rook Hook) or Standard 3D Movement
+  if(ts.crownMotion){
+   const cm=ts.crownMotion;
+   cm.t+=dt;
+   const t=Math.min(1,cm.t/cm.duration),f=t*t*(3-2*t);
+   const nx=T.MathUtils.lerp(cm.from.x,cm.to.x,f);
+   const nz=T.MathUtils.lerp(cm.from.z,cm.to.z,f);
+   const ny=T.MathUtils.lerp(cm.from.y,cm.to.y,f)+Math.sin(t*Math.PI)*4;
+   pos.set(nx,ny,nz);o.x=nx;o.z=nz;
+   if(t>=1){
+    const fl=targetSupportHeight(o,nx,nz,ny+.2,ROOM_FLOOR);
+    pos.y=fl;ts.crownMotion=null;
+    crownLandingWave(new T.Vector3(nx,fl+.025,nz));
+    crownPullCenter=new T.Vector3(nx,fl,nz);
+    slow=CROWN_SLOW_TIME;
+   }
+  }else if(ts.linkMotion){
+   const lm=ts.linkMotion;
+   lm.t+=dt;
+   const t=Math.min(1,lm.t/lm.duration),f=t*t*(3-2*t);
+   pos.set(T.MathUtils.lerp(lm.from.x,lm.to.x,f),T.MathUtils.lerp(lm.from.y,lm.to.y,f)+Math.sin(t*Math.PI)*.8,T.MathUtils.lerp(lm.from.z,lm.to.z,f));
+   o.x=pos.x;o.z=pos.z;
+   if(t>=1){worldRing(new T.Vector3(pos.x,pos.y+.025,pos.z),0xffd698);ts.linkMotion=null;}
+  }else{
+   let moveWorldX=0,moveWorldZ=0,wantJump=false;
+   const baseSpeed=4.2*profiles[k][2]*prof.pace;
+   const idealDist=Math.max(specInfo.minDist,specInfo.idealDist+(cw.distBias||0));
+
+   if(ts.retreating){
+    if(!ts.retreatPath){
+     const plan=navPlan({x:pos.x,y:pos.y,z:pos.z},ts.retreatGoal,props,obstacles,ts.retreatAvoided);
+     if(plan&&plan.path.length){
+      ts.retreatPath=plan.path;ts.retreatIndex=0;ts.retreatBest=Infinity;ts.retreatProgress=now;
+     }else{
+      const awayYaw=Math.atan2(-dx,-dz)+ts.strafeDir*.45;
+      moveWorldX=Math.sin(awayYaw)*baseSpeed;
+      moveWorldZ=Math.cos(awayYaw)*baseSpeed;
+     }
+    }
+    if(ts.retreatPath){
+     const wp=ts.retreatPath[ts.retreatIndex],prev=ts.retreatPath[ts.retreatIndex-1];
+     if(!wp){
+      ts.tacticLabel=`遮蔽待機・回復中 (${Math.ceil(hpRatio*100)}%)`;
+      const cover=findTacticalCover({x:pos.x,y:pos.y,z:pos.z},playerPos,true);
+      if(cover&&Math.hypot(cover.x-pos.x,cover.z-pos.z)>.5&&Math.hypot(cover.x-pos.x,cover.z-pos.z)<5.5){
+       const cdx=cover.x-pos.x,cdz=cover.z-pos.z,cd=Math.hypot(cdx,cdz);
+       moveWorldX=(cdx/cd)*baseSpeed*.65;moveWorldZ=(cdz/cd)*baseSpeed*.65;
+      }else{
+       const sy=o.g.rotation.y+Math.PI/2*ts.strafeDir;
+       moveWorldX=Math.sin(sy)*baseSpeed*.3;moveWorldZ=Math.cos(sy)*baseSpeed*.3;
+      }
+     }else{
+      const wdx=wp.x-pos.x,wdz=wp.z-pos.z;
+      const {dy:wdy,d:wd,done,hold}=navPhase(ts,wp,prev,pos.x,pos.y,pos.z,props);
+      const err=wd+Math.abs(wdy)*1.5;
+      if(done){
+       if(prev)navRemember(prev,wp,true);
+       ts.retreatIndex++;ts.retreatBest=Infinity;ts.retreatProgress=now;
+      }else{
+       if(err<ts.retreatBest-.06){ts.retreatBest=err;ts.retreatProgress=now;}
+       if(now-ts.retreatProgress>2600){
+        if(prev){navRemember(prev,wp,false);ts.retreatAvoided.add(prev.key+'>'+wp.key);}
+        ts.retreatPath=null;
+       }else if(wd>.05){
+        moveWorldX=(wdx/wd)*baseSpeed;
+        moveWorldZ=(wdz/wd)*baseSpeed;
+        if(hold||wdy>.15)wantJump=true;
+       }
+      }
+     }
+    }
+   }else{
+    const fwdX=horizDist>.01?dx/horizDist:0,fwdZ=horizDist>.01?dz/horizDist:0;
+    const rightX=fwdZ,rightZ=-fwdX;
+    const playerAttacking=fireHeld||chargeHeld||burst>0||!!crownMotion;
+    const strafeWeight=(.55+(cw.strafeBias||0))*(playerAttacking?1.3:1);
+    let forwardWeight=0;
+
+    if(!losClear&&horizDist>3.5){
+     ts.tacticLabel='射線確保・回り込み';
+     forwardWeight=.65;
+     if(now>=ts.nextDodge){wantJump=true;ts.nextDodge=now+850;}
+    }else if(playerAttacking&&hpRatio<.68&&effLevel>=2){
+     const cover=findTacticalCover({x:pos.x,y:pos.y,z:pos.z},playerPos,false);
+     if(cover&&Math.hypot(cover.x-pos.x,cover.z-pos.z)<7.5){
+      ts.tacticLabel='遮蔽物利用・回避機動';
+      const cdx=cover.x-pos.x,cdz=cover.z-pos.z,cd=Math.hypot(cdx,cdz);
+      if(cd>.45){moveWorldX=(cdx/cd)*baseSpeed;moveWorldZ=(cdz/cd)*baseSpeed;}
+     }else{
+      ts.tacticLabel='回避機動・交戦';
+     }
+    }else if(horizDist>idealDist+1.2){
+     ts.tacticLabel='間合い詰め';
+     forwardWeight=1.0;
+    }else if(horizDist<specInfo.minDist&&k!=='k'){
+     ts.tacticLabel='距離確保・引き撃ち';
+     forwardWeight=-.85;
+    }else{
+     ts.tacticLabel='最適距離・交戦';
+     forwardWeight=0;
+    }
+
+    if(moveWorldX===0&&moveWorldZ===0){
+     const spd=ts.rushTime>0?11.5:baseSpeed;
+     const rawX=fwdX*forwardWeight+rightX*ts.strafeDir*strafeWeight;
+     const rawZ=fwdZ*forwardWeight+rightZ*ts.strafeDir*strafeWeight;
+     const norm=Math.max(1,Math.hypot(rawX,rawZ));
+     moveWorldX=(rawX/norm)*spd;
+     moveWorldZ=(rawZ/norm)*spd;
+    }
+
+    if(ts.rushTime>0&&!ts.rushHit&&horizDist<1.2&&Math.abs(dy)<1.2){
+     ts.rushHit=true;
+     hp=Math.max(0,hp-KNIGHT_RUSH_POINTS);
+     markCrackDamage(now,true);
+     say('相手のナイト突進！');
+    }
+
+    const nextTestX=pos.x+moveWorldX*dt*4,nextTestZ=pos.z+moveWorldZ*dt*4;
+    if(targetObstacleBlocked(o,nextTestX,nextTestZ,pos.y)||dy>.7){
+     wantJump=true;
+    }else if(playerAttacking&&now>=ts.nextDodge&&Math.random()<prof.dodgeRate*.35){
+     wantJump=true;
+     ts.nextDodge=now+1200+Math.random()*700;
+    }
+   }
+
+   // Apply horizontal step with obstacle check
+   const stepX=moveWorldX*dt,stepZ=moveWorldZ*dt;
+   if(!targetObstacleBlocked(o,pos.x+stepX,pos.z,pos.y)){pos.x+=stepX;o.x=pos.x;}
+   if(!targetObstacleBlocked(o,pos.x,pos.z+stepZ,pos.y)){pos.z+=stepZ;o.z=pos.z;}
+
+   // Vertical jump, float, glide & gravity
+   const floor=targetSupportHeight(o,pos.x,pos.z,pos.y,pos.y-.08);
+   const grounded=ts.vy<=.05&&Math.abs(pos.y-floor)<.09;
+   if(wantJump&&grounded){
+    ts.vy=6.8;
+   }else if(ts.floatTime>0){
+    ts.vy=T.MathUtils.lerp(ts.vy,(y+.8-pos.y)*2.5,Math.min(1,dt*5));
+   }else if(ts.glideTime>0&&ts.vy<0){
+    ts.vy=Math.max(-1.6,ts.vy-5*dt);
+   }else{
+    ts.vy-=15*dt;
+   }
+   const nextY=pos.y+ts.vy*dt;
+   const landFloor=ts.vy<=0?targetSupportHeight(o,pos.x,pos.z,pos.y,nextY):ROOM_FLOOR;
+   pos.y=Math.min(climbLimit,Math.max(landFloor,nextY));
+   if(pos.y<=landFloor&&ts.vy<0)ts.vy=0;
+  }
+
+  // 4. Situational Guard (Pawn, Bishop, King)
+  const canGuard=['p','b','k'].includes(k);
+  const playerThreat=(fireHeld||chargeHeld||burst>0)&&horizDist<16;
+  const wantGuard=canGuard&&ts.guardWait<=0&&!ts.retreating&&playerThreat&&Math.random()<prof.guardRate;
+  if(wantGuard&&!ts.guarding){
+   ts.guarding=true;ts.guardCount=0;o.displayGuard=true;
+  }else if(!wantGuard&&ts.guarding){
+   ts.guarding=false;ts.guardWait=ts.guardCount?1:.2;ts.guardCount=0;o.displayGuard=false;
+  }
+
+  // 5. Piece-Specific Unique Skills for Defender AI
+  const skillsAllowed=$('secretSkillEnable').checked;
+  if(skillsAllowed&&now>=ts.nextSkill&&!ts.crownMotion&&!ts.linkMotion){
+   ts.nextSkill=now+Math.max(480,prof.think*1.9);
+   const useRoll=Math.random()<prof.skillAggro*(cw.skillRate||.6);
+   const defWhite=defSide==='white';
+
+   if(k==='p'){
+    const hasMinion=Array.from(summons.values()).some(v=>v.white===defWhite&&v.alive);
+    if(!hasMinion&&ts.cool[0]<=0){
+     ts.cool[0]=6;const id=++skillSeq;
+     skillVisual('p',0,[pos.x,pos.y,pos.z],o.g.rotation.y,defWhite,()=>o.g.position,id,true);
+     ts.tacticLabel='雑兵召喚・連携';
+    }
+   }else if(k==='r'){
+    if(ts.retreating&&ts.cool[0]<=0&&horizDist<11){
+     ts.cool[0]=6;
+     const awayYaw=Math.atan2(-dx,-dz);
+     const tx=T.MathUtils.clamp(pos.x+Math.sin(awayYaw)*11,-ARENA+1.5,ARENA-1.5);
+     const tz=T.MathUtils.clamp(pos.z+Math.cos(awayYaw)*11,-ARENA+1.5,ARENA-1.5);
+     const dest=new T.Vector3(tx,targetSupportHeight(o,tx,tz,pos.y+2,ROOM_FLOOR),tz);
+     linkVisual(new T.Vector3(pos.x,pos.y+1.2,pos.z),dest,()=>o.g.position.clone().add(new T.Vector3(0,1,0)));
+     ts.linkMotion={from:pos.clone(),to:dest,t:0,duration:.55};
+     ts.tacticLabel='フック緊急離脱';
+    }else if(ts.cool[1]<=0&&(ts.retreating||playerThreat&&hpRatio<.72)&&useRoll){
+     ts.cool[1]=9;const id=++skillSeq;
+     skillVisual('r',0,[pos.x,pos.y,pos.z],o.g.rotation.y,defWhite,()=>o.g.position,id,false,false);
+     ts.tacticLabel='城壁展開・防御';
+    }
+   }else if(k==='n'){
+    if(ts.cool[0]<=0&&losClear&&horizDist<22&&useRoll){
+     ts.cool[0]=6;ts.homingTime=5;
+     skillVisual('n',0,[pos.x,pos.y,pos.z],o.g.rotation.y,defWhite,()=>o.g.position,++skillSeq,false);
+     ts.tacticLabel='追尾の光・誘導';
+    }else if(!ts.retreating&&ts.cool[1]<=0&&horizDist>3.2&&horizDist<8.5&&losClear&&Math.abs(dy)<1.2&&useRoll){
+     ts.cool[1]=9;ts.rushTime=KNIGHT_RUSH_TIME;ts.rushHit=false;ts.vy=1.5;
+     ring(0x9df4a0,.5);ts.tacticLabel='ナイト突進';
+    }
+   }else if(k==='b'){
+    const fl=targetSupportHeight(o,pos.x,pos.z,pos.y,pos.y-.08);
+    if(ts.cool[1]<=0&&ts.glideTime<=0&&pos.y>fl+.25&&(ts.retreating||horizDist>6.5)){
+     ts.cool[1]=6;ts.glideTime=4.2;
+     skillVisual('b',1,[pos.x,pos.y,pos.z],o.g.rotation.y,defWhite,()=>o.g.position,++skillSeq,false);
+     ts.tacticLabel='滑空機動';
+    }else if(ts.cool[0]<=0&&horizDist<10.5&&useRoll){
+     ts.cool[0]=6;
+     const start=new T.Vector3(pos.x,pos.y+1.2,pos.z);
+     const end=new T.Vector3(aimX,y+.1,aimZ);
+     orbArc(start,end,false,false,0,o.g.rotation.y);
+     if(Math.hypot(x-end.x,z-end.z)<2.5){
+      hp=Math.max(0,hp-5*(1-Math.hypot(x-end.x,z-end.z)/3));
+      markCrackDamage(now,false);
+     }
+     ts.tacticLabel='魔導爆弾投擲';
+    }
+   }else if(k==='q'){
+    if(ts.cool[0]<=0&&losClear&&useRoll){
+     const nearPieces=queenNearbyPieces(obstacles,pos.x,pos.y,pos.z,defWhite,o,grabbed);
+     if(nearPieces.length){
+      ts.cool[0]=4;
+      const propObj=nearPieces[0];
+      const qDir=new T.Vector3(aimX-propObj.x,(aimY)-(propObj.g.position.y+propObj.h*.5),aimZ-propObj.z).normalize();
+      queenMagicBegin(propObj,qDir.x,qDir.y,qDir.z,false);
+      ts.tacticLabel='念動力・駒投擲！';
+     }
+    }
+    if(ts.cool[1]<=0&&ts.floatTime<=0&&(ts.retreating||dy>.8||playerThreat&&hpRatio<.65)&&useRoll){
+     ts.cool[1]=9;ts.floatTime=QUEEN_FLOAT_DURATION;ts.vy=Math.max(ts.vy,6.5);
+     skillVisual('q',1,[pos.x,pos.y,pos.z],o.g.rotation.y,defWhite,()=>o.g.position,++skillSeq,false);
+     ts.tacticLabel='自由浮遊・空中戦';
+    }
+   }else if(k==='k'){
+    if(ts.cool[0]<=0&&horizDist<7.0&&!ts.retreating&&useRoll){
+     ts.cool[0]=8;ts.kingFieldTime=KING_FIELD_DURATION;
+     kingFieldVisual([pos.x,pos.y,pos.z],o.g.rotation.y,()=>o.g.position,false);
+     ts.tacticLabel='王の力場展開';
+    }else if(ts.cool[1]<=0&&!ts.crownMotion){
+     if(ts.retreating){
+      ts.cool[1]=9;
+      const awayYaw=Math.atan2(-dx,-dz);
+      const tx=T.MathUtils.clamp(pos.x+Math.sin(awayYaw)*7.5,-ARENA+1.5,ARENA-1.5);
+      const tz=T.MathUtils.clamp(pos.z+Math.cos(awayYaw)*7.5,-ARENA+1.5,ARENA-1.5);
+      ts.crownMotion={from:pos.clone(),to:new T.Vector3(tx,targetSupportHeight(o,tx,tz,pos.y+2,ROOM_FLOOR)+.055,tz),t:0,duration:.7};
+      gameSound('crownRise');ts.tacticLabel='王の跳躍・緊急離脱';
+     }else if(horizDist>2.8&&horizDist<=CROWN_MAX_DISTANCE&&Math.random()<prof.crownChance){
+      ts.cool[1]=9;
+      const lx=T.MathUtils.clamp(aimX,-ARENA+1.5,ARENA-1.5);
+      const lz=T.MathUtils.clamp(aimZ,-ARENA+1.5,ARENA-1.5);
+      ts.crownMotion={from:pos.clone(),to:new T.Vector3(lx,targetSupportHeight(o,lx,lz,pos.y+2,ROOM_FLOOR)+.055,lz),t:0,duration:.7};
+      gameSound('crownRise');ts.tacticLabel='王の跳躍・強襲';
+     }
+    }
+   }
+  }
+
+  // 6. Primary Attack Execution (Using actual game pulseCollision & piece patterns!)
+  const maxRange=k==='k'?KING_REACH:(k==='b'?12.5:24.5);
+  const canAttack=!ts.guarding&&!ts.crownMotion&&!ts.linkMotion&&dist3D<=maxRange&&(losClear||k==='k')&&(!ts.retreating||horizDist<5.5);
+
+  if(k==='n'){
+   if(canAttack){
+    ts.charging=true;ts.chargeTime=Math.min(1.11,ts.chargeTime+dt);
+    o.remoteArrowVisible=true;o.remoteVisualTarget=ts.chargeTime/1.11;
+    const targetCharge=effLevel>=3?1.08:(.55+effLevel*.12);
+    if(ts.chargeTime>=targetCharge&&ts.fireCD<=0){
+     const q=Math.min(1,(ts.chargeTime-.16)/.95);
+     ts.charging=false;ts.chargeTime=0;o.remoteArrowVisible=false;o.remoteVisualTarget=0;
+     ts.fireCD=profiles.n[5];
+     const a=eyeVec.clone(),dir=new T.Vector3(aimX,aimY,aimZ).sub(a).normalize();
+     const b=a.clone().addScaledVector(dir,2+23*q);
+     launchArcadePulse(a,b,ts.homingTime>0?0x74ccff:profiles.n[7],{ignore:o.g,self:true,network:false,guided:ts.homingTime>0,onHit:hit=>{
+      if(hit.kind!=='self'||duel!==d||hp<=0)return;
+      if(guard&&guardWait<=0){guardCount++;hp=Math.max(0,hp-profiles.n[6]*q*.25);if(guardCount>=(type==='k'?4:2)){guard=false;guardWait=2;guardCount=0;}return;}
+      hp=Math.max(0,hp-profiles.n[6]*q*(shield>0?.5:1));markCrackDamage(now,q>.85);
+     }});
+    }
+   }else{
+    ts.charging=false;ts.chargeTime=0;o.remoteArrowVisible=false;o.remoteVisualTarget=0;
+   }
+  }else if(canAttack&&ts.fireCD<=0){
+   ts.fireCD=profiles[k][5];
+   o.motion=motionDur[k];
+   if(k==='k'){
+    kingLightRibbon(pos.x,pos.y,pos.z,o.g.rotation.y);
+    if(dist3D<=KING_REACH){
+     if(guard&&guardWait<=0){guardCount++;hp=Math.max(0,hp-profiles.k[6]*.25);if(guardCount>=(type==='k'?4:2)){guard=false;guardWait=2;guardCount=0;}}
+     else{hp=Math.max(0,hp-profiles.k[6]*(shield>0?.5:1));markCrackDamage(now,true);}
+    }
+   }else{
+    const a=eyeVec.clone(),baseDir=new T.Vector3(aimX,aimY,aimZ).sub(a).normalize();
+    const patterns=k==='b'?[[0,0],[-.08,0],[.08,0],[-.04,.065],[.04,.065],[-.04,-.065],[.04,-.065]]:k==='q'?[[(Math.random()-.5)*.12,(Math.random()-.5)*.10]]:[[0,0]];
+    const right=new T.Vector3().crossVectors(baseDir,new T.Vector3(0,1,0)).normalize();
+    const up=new T.Vector3().crossVectors(right,baseDir).normalize();
+    for(const [u,v] of patterns){
+     const shotDir=baseDir.clone().addScaledVector(right,u).addScaledVector(up,v).normalize();
+     const b=a.clone().addScaledVector(shotDir,maxRange);
+     launchArcadePulse(a,b,profiles[k][7],{ignore:o.g,self:true,network:false,onHit:hit=>{
+      if(hit.kind!=='self'||duel!==d||hp<=0)return;
+      let dmg=profiles[k][6];
+      if(k==='b')dmg*=Math.max(.25,1-hit.distance/20);
+      if(guard&&guardWait<=0){guardCount++;dmg*=.25;if(guardCount>=(type==='k'?4:2)){guard=false;guardWait=2;guardCount=0;}}
+      hp=Math.max(0,hp-dmg*(shield>0?.5:1));
+      markCrackDamage(now,k==='r');
+     }});
+    }
+   }
+  }
+  return true;
+ };
+
+ // Frame hook called from main loop()
+ window.cbSecretFrame=(dt,now)=>{
+  autonomousCombatTick(dt,now);
+  navTick(dt,now);
+  teachTick(now);
+  labPreviewTick(now);
+ };
+
+ // Periodic board AI & Firebase consent synchronization loop
+ setInterval(()=>{
+  sync();
+  observations();
+  if(room){
+   if(!active&&!duel)shareConsent();
+   if(!onlineAllowed()){lastKey='';return;}
+  }
+  const level=levels[currentSide()];
+  if(room&&consentSignature!==JSON.stringify(poseAI())){lastKey='';return;}
+  if(!level||document.hidden||!soundPanel.hidden||active||duel||pending||$('boardpanel').style.display!=='flex'||!boardCanMove()){lastKey='';return;}
+  const k=board.join('')+':'+turn+':'+matchLog.length;
+  if(lastKey!==k){
+   lastKey=k;
+   readyAt=performance.now()+(spectatorMode?450:700);
+   return;
+  }
+  if(performance.now()<readyAt)return;
+  readyAt=Infinity;
+  const o=choose(board,turn,level);
+  if(o&&boardCanMove()&&(!room||onlineAllowed()&&consentSignature===JSON.stringify(poseAI()))&&soundPanel.hidden&&levels[currentSide()]){
+   commitBoardMove(o.f,o.m);
+  }
+ },200);
 
 })();
 </script></html>
