@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>CHESS BREAK α0.14.47</title><style>*{box-sizing:border-box;touch-action:none}body{margin:0;background:#201b17;color:#fff;font:14px sans-serif;overflow:hidden}canvas{display:block}#start{position:fixed;inset:0;background:#201b17ed;display:grid;place-content:center;text-align:center;z-index:5;padding:20px}button{color:white;background:#302a23bb;border:1px solid #e0c99b;border-radius:50%;width:64px;height:64px;font-weight:bold}#go{border-radius:8px;width:200px;margin:auto}#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto;position:absolute}#jump{right:4%;bottom:7%}#dash{right:16%;bottom:7%}#full{right:2%;top:3%;width:42px;height:42px}#info{position:absolute;left:3%;top:4%}#bars{position:absolute;bottom:5%;left:35%;width:30%;text-align:center}progress{width:100%;height:9px;accent-color:#e2bd6d}#stick{position:absolute;width:100px;height:100px;border:1px solid #fff8;border-radius:50%;display:none;transform:translate(-50%,-50%);background:#fff1}#knob{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:#fff7;transform:translate(-50%,-50%)}#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;background:white;border-radius:50%;transform:translate(-50%,-50%)}#rotate{display:none;position:absolute;top:20%;width:100%;text-align:center;background:#222b;padding:10px}@media(orientation:portrait){#rotate{display:block}}#fire{right:3%;bottom:33%;width:76px;height:76px}#skill1{right:17%;bottom:30%}#skill2{right:9%;bottom:57%}#change{left:3%;top:19%;width:auto;height:38px;border-radius:8px;padding:0 12px}#hp{accent-color:#70d6a0}#dot{width:24px;height:24px;background:none;border:1px solid #fff9;border-radius:50%}#dot:after{content:'+';position:absolute;inset:0;text-align:center;line-height:22px}#notice{position:absolute;top:10%;left:30%;width:40%;text-align:center;color:#ffe5a0;font-weight:bold}#bars{bottom:3%}button:active{background:#8c7650}#hud button{user-select:none} #hud button{width:clamp(40px,15vh,66px);height:clamp(40px,15vh,66px)}#dash{right:2%;bottom:3%}#jump{right:2%;bottom:44%}#fire{right:5%;bottom:22%;width:clamp(55px,20vh,88px);height:clamp(55px,20vh,88px)}#skill1{right:15%;bottom:4%}#skill2{right:18%;bottom:43%;border:2px solid #e8bd69}#aim{right:20%;bottom:24%}#change,#boardback{width:auto!important;height:34px!important;border-radius:8px;padding:0 12px}#boardback{left:3%;top:31%}#hud #boardback[hidden]{display:none!important}#boardpanel{position:fixed;inset:0;background:#201b17f5;z-index:4;display:none;align-items:center;justify-content:center;gap:20px}#boardgrid{display:grid;grid-template-columns:repeat(8,1fr);width:min(76vh,65vw);aspect-ratio:1}#boardgrid button{width:100%;height:100%;border-radius:0;border:0;font-size:clamp(15px,6vh,38px);line-height:1}#boardpanel aside{max-width:30vw}#boardpanel aside button{width:auto;height:40px;border-radius:8px;padding:0 12px}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>CHESS BREAK α0.14.50</title><style>*{box-sizing:border-box;touch-action:none}body{margin:0;background:#201b17;color:#fff;font:14px sans-serif;overflow:hidden}canvas{display:block}#start{position:fixed;inset:0;background:#201b17ed;display:grid;place-content:center;text-align:center;z-index:5;padding:20px}button{color:white;background:#302a23bb;border:1px solid #e0c99b;border-radius:50%;width:64px;height:64px;font-weight:bold}#go{border-radius:8px;width:200px;margin:auto}#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto;position:absolute}#jump{right:4%;bottom:7%}#dash{right:16%;bottom:7%}#full{right:2%;top:3%;width:42px;height:42px}#info{position:absolute;left:3%;top:4%}#bars{position:absolute;bottom:5%;left:35%;width:30%;text-align:center}progress{width:100%;height:9px;accent-color:#e2bd6d}#stick{position:absolute;width:100px;height:100px;border:1px solid #fff8;border-radius:50%;display:none;transform:translate(-50%,-50%);background:#fff1}#knob{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:#fff7;transform:translate(-50%,-50%)}#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;background:white;border-radius:50%;transform:translate(-50%,-50%)}#rotate{display:none;position:absolute;top:20%;width:100%;text-align:center;background:#222b;padding:10px}@media(orientation:portrait){#rotate{display:block}}#fire{right:3%;bottom:33%;width:76px;height:76px}#skill1{right:17%;bottom:30%}#skill2{right:9%;bottom:57%}#change{left:3%;top:19%;width:auto;height:38px;border-radius:8px;padding:0 12px}#hp{accent-color:#70d6a0}#dot{width:24px;height:24px;background:none;border:1px solid #fff9;border-radius:50%}#dot:after{content:'+';position:absolute;inset:0;text-align:center;line-height:22px}#notice{position:absolute;top:10%;left:30%;width:40%;text-align:center;color:#ffe5a0;font-weight:bold}#bars{bottom:3%}button:active{background:#8c7650}#hud button{user-select:none} #hud button{width:clamp(40px,15vh,66px);height:clamp(40px,15vh,66px)}#dash{right:2%;bottom:3%}#jump{right:2%;bottom:44%}#fire{right:5%;bottom:22%;width:clamp(55px,20vh,88px);height:clamp(55px,20vh,88px)}#skill1{right:15%;bottom:4%}#skill2{right:18%;bottom:43%;border:2px solid #e8bd69}#aim{right:20%;bottom:24%}#change,#boardback{width:auto!important;height:34px!important;border-radius:8px;padding:0 12px}#boardback{left:3%;top:31%}#hud #boardback[hidden]{display:none!important}#boardpanel{position:fixed;inset:0;background:#201b17f5;z-index:4;display:none;align-items:center;justify-content:center;gap:20px}#boardgrid{display:grid;grid-template-columns:repeat(8,1fr);width:min(76vh,65vw);aspect-ratio:1}#boardgrid button{width:100%;height:100%;border-radius:0;border:0;font-size:clamp(15px,6vh,38px);line-height:1}#boardpanel aside{max-width:30vw}#boardpanel aside button{width:auto;height:40px;border-radius:8px;padding:0 12px}
 #hud{--u:clamp(2px,1vh,5px);--edge:max(12px,env(safe-area-inset-right));--bottom:max(10px,env(safe-area-inset-bottom))}
 #hud button.action{width:calc(15 * var(--u));height:calc(15 * var(--u));font-size:calc(6 * var(--u));background:#17212a70;border:1.5px solid #ffffffa0;box-shadow:inset 0 0 0 3px #ffffff12;color:#fff;display:grid;place-items:center;padding:0;line-height:1}
 #hud button.action:active,#hud button.action.on{background:#b5d9ef77;box-shadow:0 0 12px #dcf5ff88}
@@ -423,7 +423,7 @@ body:has(#overlay.cbFinalCam) #hud{visibility:hidden!important}
 
 /* α0.14.44 graphics workspace */
 #soundSettings .cbGfxRow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;font-size:13px;color:#eee4d3}#soundSettings .cbGfxRow select{min-width:100px;max-width:55%}#soundSettings .cbGfxRow input{flex:none}#soundSettings #settingsPage-graphics .settingsIntro{margin:0;line-height:1.5}#hud #cbGraphicsFps{position:absolute;right:max(10px,env(safe-area-inset-right));top:54px;padding:4px 7px;border-radius:5px;background:#14191dc9;color:#e0e9de;font:11px/1.2 monospace;pointer-events:none;white-space:nowrap}#cbGraphicsFps[hidden]{display:none!important}
-</style><button id="launchGate" type="button" aria-label="ゲームを開始する・全画面表示" autofocus><span aria-hidden="true" class="launchMark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z M12 8v8m-4-4h8" /></svg></span></button><div id="start"><div class="startShell"><header class="titleIdentity"><p class="titleEyebrow">THE GRAND STUDY</p><h1>CHESS<span class="titleSeparator"> </span><br class="wordBreak">BREAK</h1><div class="titleRule"><i></i><span>♔</span><i></i></div><p class="titleMeta">α0.14.47</p></header><div class="startPanel"><div class="startButtons"><button id="go"><span>練習・ローカル</span><span aria-hidden="true">›</span></button><button id="host"><span>ルーム作成</span><span aria-hidden="true">›</span></button><button id="join"><span>ルーム参加</span><span aria-hidden="true">›</span></button></div><div class="statusWrap"><p id="netstatus" role="status"></p><p id="status">読み込み中…</p></div><div class="titleDock"><button id="titleSettings" class="titleTool" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4l.6 2.6 2 .9 2.3-1.4 2 2-1.4 2.3.9 2L23 12v2l-2.6.6-.9 2 1.4 2.3-2 2-2.3-1.4-2 .9L14 23h-4l-.6-2.6-2-.9L5.1 21l-2-2 1.4-2.3-.9-2L1 14v-2l2.6-.6.9-2L3.1 7.1l2-2 2.3 1.4 2-.9L10 3Z M15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z" /></svg><span>設定</span></button><button id="titleHistory" class="titleTool" aria-label="対戦履歴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 5v6h6m3-4v5l3 2" /></svg><span>対戦履歴</span></button><button id="titleArchive" class="titleTool" aria-label="駒の図鑑"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14M6 9h3m6 0h3M6 13h3m6 0h3" /></svg><span>図鑑</span></button><button type="button" id="titleFull" class="titleTool" aria-label="全画面にする" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6M3 15v6h6" id="titleFullIcon"/></svg><span id="titleFullLabel">全画面</span></button></div></div></div></div><div id="boardpanel"><header class="boardhead"><span class="brand">CHESS <b>BREAK</b></span><span class="boardSection">MATCH TABLE</span><button id="boardfull" aria-label="全画面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6M3 15v6h6" id="boardFullIcon"/></svg></button></header><section class="players"><div class="turnCard"><div class="roomheading">TURN <span id="turnNumber">01</span></div><div id="turnlabel" role="status" aria-live="polite"></div><div id="turnhint" role="status"></div></div><div id="farrail" class="sideRail"><div class="player" id="farside"><span class="avatar" id="faravatar"></span><div><strong id="farname"></strong><small id="farwho"></small></div><i></i></div><div class="captureTray" id="losttray"><div class="trayTitle">取られた駒 <b id="lostcount">0</b></div><div class="trayPieces" id="lostpieces"></div></div></div><div id="nearrail" class="sideRail"><div class="player" id="nearside"><span class="avatar" id="nearavatar"></span><div><strong id="nearname"></strong><small id="nearwho"></small></div><i></i></div><div class="captureTray" id="takentray"><div class="trayTitle">取った駒 <b id="takencount">0</b></div><div class="trayPieces" id="takenpieces"></div></div></div><div class="moveCard"><div class="roomheading">LAST MOVE</div><div id="lastaction">—</div></div></section><div class="boardstage"><div class="boardframe"><div id="boardgrid" aria-label="チェス盤"></div><div id="boardfx" aria-hidden="true"></div></div><div id="boardevent" role="status" aria-live="polite"></div></div><aside class="roompanel"><div class="roomheading">MATCH ROOM</div><div id="connection">ローカルモード</div><div id="roomdetails"></div><div class="rulesnote">王手は警告のみ。<br>キングを失うと敗北。<br>盤面の代理操作・決闘の移動補助機能あり。</div><button id="arena">練習モード</button><button id="resetboard">初期配置</button></aside><div class="turnLight" aria-hidden="true"></div><div id="promotion" role="dialog" aria-modal="true" aria-labelledby="promotitle" hidden><div class="promoCard"><div class="promoKicker">PAWN PROMOTION</div><h2 id="promotitle">ポーンの昇格</h2><p id="promodetail"></p><div class="promoChoices" id="promochoices"></div><button type="button" id="promocancel">キャンセル</button></div></div></div><div id="hud"><div id="rookViewMask" aria-hidden="true"></div><button id="aim" class="action" aria-label="aim">⊕</button><button id="boardback">盤面</button><div id="info">3D ARENA · 練習モード<br>左：移動　右：視点</div><div id="abilitylegend"></div><div id="rotate">スマホを横向きにしてください</div><div id="dot"></div><div id="stick"><div id="knob"></div></div><button id="jump" class="action" aria-label="ジャンプ・長押しで登る" title="移動しながら長押しで登る">↑</button><button id="dash" class="action" aria-label="dash">»</button><button id="full">⛶</button><button id="fire" class="action" aria-label="fire">✦</button><button id="skill1" class="action" aria-label="skill1">Ⅰ</button><button id="skill2" class="action" aria-label="skill2">Ⅱ</button><button id="change">駒変更</button><div id="notice"></div><div id="skillstate"></div><div id="bars"><span id="hptext"></span><progress id="hp" max="100" value="100"></progress>STAMINA<progress id="stamina" max="100" value="100"></progress></div></div><div id="fullscreenHint" role="status" aria-live="polite" hidden></div><script>
+</style><button id="launchGate" type="button" aria-label="ゲームを開始する・全画面表示" autofocus><span aria-hidden="true" class="launchMark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z M12 8v8m-4-4h8" /></svg></span></button><div id="start"><div class="startShell"><header class="titleIdentity"><p class="titleEyebrow">THE GRAND STUDY</p><h1>CHESS<span class="titleSeparator"> </span><br class="wordBreak">BREAK</h1><div class="titleRule"><i></i><span>♔</span><i></i></div><p class="titleMeta">α0.14.50</p></header><div class="startPanel"><div class="startButtons"><button id="go"><span>練習・ローカル</span><span aria-hidden="true">›</span></button><button id="host"><span>ルーム作成</span><span aria-hidden="true">›</span></button><button id="join"><span>ルーム参加</span><span aria-hidden="true">›</span></button></div><div class="statusWrap"><p id="netstatus" role="status"></p><p id="status">読み込み中…</p></div><div class="titleDock"><button id="titleSettings" class="titleTool" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4l.6 2.6 2 .9 2.3-1.4 2 2-1.4 2.3.9 2L23 12v2l-2.6.6-.9 2 1.4 2.3-2 2-2.3-1.4-2 .9L14 23h-4l-.6-2.6-2-.9L5.1 21l-2-2 1.4-2.3-.9-2L1 14v-2l2.6-.6.9-2L3.1 7.1l2-2 2.3 1.4 2-.9L10 3Z M15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z" /></svg><span>設定</span></button><button id="titleHistory" class="titleTool" aria-label="対戦履歴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 5v6h6m3-4v5l3 2" /></svg><span>対戦履歴</span></button><button id="titleArchive" class="titleTool" aria-label="駒の図鑑"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14M6 9h3m6 0h3M6 13h3m6 0h3" /></svg><span>図鑑</span></button><button type="button" id="titleFull" class="titleTool" aria-label="全画面にする" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6M3 15v6h6" id="titleFullIcon"/></svg><span id="titleFullLabel">全画面</span></button></div></div></div></div><div id="boardpanel"><header class="boardhead"><span class="brand">CHESS <b>BREAK</b></span><span class="boardSection">MATCH TABLE</span><button id="boardfull" aria-label="全画面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6M3 15v6h6" id="boardFullIcon"/></svg></button></header><section class="players"><div class="turnCard"><div class="roomheading">TURN <span id="turnNumber">01</span></div><div id="turnlabel" role="status" aria-live="polite"></div><div id="turnhint" role="status"></div></div><div id="farrail" class="sideRail"><div class="player" id="farside"><span class="avatar" id="faravatar"></span><div><strong id="farname"></strong><small id="farwho"></small></div><i></i></div><div class="captureTray" id="losttray"><div class="trayTitle">取られた駒 <b id="lostcount">0</b></div><div class="trayPieces" id="lostpieces"></div></div></div><div id="nearrail" class="sideRail"><div class="player" id="nearside"><span class="avatar" id="nearavatar"></span><div><strong id="nearname"></strong><small id="nearwho"></small></div><i></i></div><div class="captureTray" id="takentray"><div class="trayTitle">取った駒 <b id="takencount">0</b></div><div class="trayPieces" id="takenpieces"></div></div></div><div class="moveCard"><div class="roomheading">LAST MOVE</div><div id="lastaction">—</div></div></section><div class="boardstage"><div class="boardframe"><div id="boardgrid" aria-label="チェス盤"></div><div id="boardfx" aria-hidden="true"></div></div><div id="boardevent" role="status" aria-live="polite"></div></div><aside class="roompanel"><div class="roomheading">MATCH ROOM</div><div id="connection">ローカルモード</div><div id="roomdetails"></div><div class="rulesnote">王手は警告のみ。<br>キングを失うと敗北。<br>盤面の代理操作・決闘の移動補助機能あり。</div><button id="arena">練習モード</button><button id="resetboard">初期配置</button></aside><div class="turnLight" aria-hidden="true"></div><div id="promotion" role="dialog" aria-modal="true" aria-labelledby="promotitle" hidden><div class="promoCard"><div class="promoKicker">PAWN PROMOTION</div><h2 id="promotitle">ポーンの昇格</h2><p id="promodetail"></p><div class="promoChoices" id="promochoices"></div><button type="button" id="promocancel">キャンセル</button></div></div></div><div id="hud"><div id="rookViewMask" aria-hidden="true"></div><button id="aim" class="action" aria-label="aim">⊕</button><button id="boardback">盤面</button><div id="info">3D ARENA · 練習モード<br>左：移動　右：視点</div><div id="abilitylegend"></div><div id="rotate">スマホを横向きにしてください</div><div id="dot"></div><div id="stick"><div id="knob"></div></div><button id="jump" class="action" aria-label="ジャンプ・長押しで登る" title="移動しながら長押しで登る">↑</button><button id="dash" class="action" aria-label="dash">»</button><button id="full">⛶</button><button id="fire" class="action" aria-label="fire">✦</button><button id="skill1" class="action" aria-label="skill1">Ⅰ</button><button id="skill2" class="action" aria-label="skill2">Ⅱ</button><button id="change">駒変更</button><div id="notice"></div><div id="skillstate"></div><div id="bars"><span id="hptext"></span><progress id="hp" max="100" value="100"></progress>STAMINA<progress id="stamina" max="100" value="100"></progress></div></div><div id="fullscreenHint" role="status" aria-live="polite" hidden></div><script>
 (()=>{
   const root=document.documentElement, title=document.getElementById('start'), hint=document.getElementById('fullscreenHint');
   const buttons=['titleFull','boardfull','full'].map(id=>document.getElementById(id));
@@ -512,7 +512,7 @@ function applyAssistStyle(){const a=currentAssist();document.documentElement.cla
 
  $('status').textContent='';
 const scene=new T.Scene();scene.background=new T.Color(0x817565);scene.fog=new T.Fog(0x817565,35,100);const camera=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,150);camera.rotation.order='YXZ';const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);scene.add(new T.HemisphereLight(0xffe8c8,0x514b48,2));const light=new T.DirectionalLight(0xffe3bd,2);light.position.set(10,20,8);scene.add(light);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;const fill=new T.DirectionalLight(0x99b7df,.8);fill.position.set(-8,10,-12);scene.add(fill);
-function box(w,h,d,x,y,z,c){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}const ARENA=38.5,ROOM_FLOOR=-6,ROOM_CEILING=11;const TABLE_DROP=.36;const table=box(38,.9-TABLE_DROP,38,0,-(.9+TABLE_DROP)/2,0,0x69452c);table.material.roughness=.72;
+function box(w,h,d,x,y,z,c){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}const ARENA=38.5,ROOM_FLOOR=-7.2,ROOM_CEILING=11;const CB_FLOOR_DROP=1.2,CB_CHAIR_SEAT=ROOM_FLOOR+4.05;const TABLE_DROP=.36;const table=box(38,.9-TABLE_DROP,38,0,-(.9+TABLE_DROP)/2,0,0x69452c);table.material.roughness=.72;
 // Solid raised chessboard. Its playing surface remains y=0; table is lower.
 const boardBase=box(25,TABLE_DROP-.12,25,0,-(TABLE_DROP+.12)/2,0,0x513524);
 for(const sign of [-1,1]){box(.5,.12,25,sign*12.25,-.06,0,0x513524);box(24,.12,.5,0,-.06,sign*12.25,0x513524);}
@@ -539,35 +539,35 @@ for(const o of props){o.x=tabletopAxis(o.x);o.z=tabletopAxis(o.z);o.w*=.55;o.d*=
 function furniture(w,h,d,x,base,z,c,m=null){m=m||box(w,h,d,x,base+h/2,z,c);props.push({x,z,w,d,base,h:base+h,m,furniture:true});return m;}
 furniture(38,.9-TABLE_DROP,38,0,-.9,0,0x69452c,table);furniture(25,TABLE_DROP,25,0,-TABLE_DROP,0,0x513524,boardBase);
 for(const sign of [-1,1]){
- furniture(1,17,78,sign*39,ROOM_FLOOR,0,0x9a8874);props.at(-1).roomWall=true;
- furniture(78,17,1,0,ROOM_FLOOR,sign*39,0xa08d75);props.at(-1).roomWall=true;
+ furniture(1,ROOM_CEILING-ROOM_FLOOR,78,sign*39,ROOM_FLOOR,0,0x9a8874);props.at(-1).roomWall=true;
+ furniture(78,ROOM_CEILING-ROOM_FLOOR,1,0,ROOM_FLOOR,sign*39,0xa08d75);props.at(-1).roomWall=true;
 }
-furniture(79,.6,79,0,ROOM_CEILING,0,0xdbcbb2);props.at(-1).roof=true;
+furniture(79,.6,79,0,ROOM_CEILING,0,0x713b31);props.at(-1).roof=true;
 // Ceiling trim and shallow decorative panels, shared solid geometry.
 for(const sign of [-1,1]){furniture(76,.22,.55,0,10.78,sign*36.5,0xb59669);props.at(-1).roof=true;furniture(.55,.22,76,sign*36.5,10.78,0,0xb59669);props.at(-1).roof=true;}
 for(const cx of [-18,18])for(const cz of [-18,18]){furniture(5,.18,5,cx,10.82,cz,0xbca57d);props.at(-1).roof=true;furniture(3.8,.18,3.8,cx,10.64,cz,0xe6d7b9);props.at(-1).roof=true;}
 
-for(const xx of [-15.5,15.5])for(const zz of [-15.5,15.5])furniture(2.1,5.1,2.1,xx,ROOM_FLOOR,zz,0x765136);
+for(const xx of [-15.5,15.5])for(const zz of [-15.5,15.5])furniture(2.1,-.9-ROOM_FLOOR,2.1,xx,ROOM_FLOOR,zz,0x765136);
 // Two chairs with open undersides, backs, and low book steps.
 for(const [cx,cz,sign] of [[25,0,1],[-25,0,-1]]){
- for(const dx of [-3,3])for(const dz of [-3,3])furniture(.85,3.0,.85,cx+dx,ROOM_FLOOR,cz+dz,0x825b3d);
- furniture(7.2,.65,7.2,cx,-3,cz,0xa67c52);
- for(const dz of [-3,3])furniture(.85,4.8,.85,cx+sign*3,-2.35,cz+dz,0x825b3d);
- furniture(.7,2.8,6.8,cx+sign*3,-.35,cz,0xb28b60);
+ for(const dx of [-3,3])for(const dz of [-3,3])furniture(.85,3.4,.85,cx+dx,ROOM_FLOOR,cz+dz,0x825b3d);
+ furniture(7.2,.65,7.2,cx,CB_CHAIR_SEAT-.65,cz,0x8f413b);
+ for(const dz of [-3,3])furniture(.85,4.8,.85,cx+sign*3,CB_CHAIR_SEAT,cz+dz,0x825b3d);
+ furniture(.7,2.8,6.8,cx+sign*3,CB_CHAIR_SEAT+2,cz,0xa24b43);
  // Armrests with upright front supports; open space beneath the arms.
- for(const dz of [-3,3]){furniture(.72,1.95,.72,cx-sign*2.6,-2.35,cz+dz,0x8b6243);furniture(5.9,.45,.85,cx,-.4,cz+dz,0xb68a60);}
+ for(const dz of [-3,3]){furniture(.72,1.95,.72,cx-sign*2.6,CB_CHAIR_SEAT,cz+dz,0x8b6243);furniture(5.9,.45,.85,cx,CB_CHAIR_SEAT+1.95,cz+dz,0xb68a60);}
 
  furniture(3.4,1.35,4,cx-sign*5.5,ROOM_FLOOR,cz,0x526c80);
- furniture(2.7,.9,3.6,cx-sign*5.5,-4.65,cz,0x816351);
+ furniture(2.7,.9,3.6,cx-sign*5.5,ROOM_FLOOR+1.35,cz,0x816351);
 }
 // Open bookshelf; each shelf, upright and book has its own physical surface.
 const shelfZ=-33;
 const shelfStart=props.length;
 furniture(25,12,.6,0,ROOM_FLOOR,shelfZ-2.2,0x63452e);
 for(const xx of [-12,0,12])furniture(.75,12,4.5,xx,ROOM_FLOOR,shelfZ,0x805c3e);
-for(const base of [-6,-2.3,1.4,5.5])furniture(25,.5,4.5,0,base,shelfZ,0x9c754d);
+for(const base of [-6,-2.3,1.4,5.5])furniture(25,.5,4.5,0,base-CB_FLOOR_DROP,shelfZ,0x9c754d);
 for(const base of [-5.5,-1.8,1.9])for(const [j,xx] of [-10,-8.8,-7.6,-6.4,3.5,4.8,6.1,7.4].entries()){
- const h=1.7+(j%3)*.32;furniture(1.05,h,2.8,xx,base,shelfZ-.35,[0x874b45,0x4f6d79,0x8b8050,0x597361][j%4]);}
+ const h=1.7+(j%3)*.32;furniture(1.05,h,2.8,xx,base-CB_FLOOR_DROP,shelfZ-.35,[0x874b45,0x4f6d79,0x8b8050,0x597361][j%4]);}
 for(const o of props.slice(shelfStart)){
  const px=o.x+15,pz=-o.z+2.8;
  o.x=px;o.z=pz;
@@ -575,26 +575,69 @@ for(const o of props.slice(shelfStart)){
 }
 // Grand Study furnishing: physical furniture uses the existing solid-prop registry.
 for(const sx of [-1,1]){furniture(9,.35,2.3,sx*11,-.92,17.8,0x68472e);furniture(9,.8,.55,sx*11,-1.72,18.8,0x80573a);}
-furniture(7,3,3,-32,ROOM_FLOOR,25,0x805a3a);furniture(7.6,.4,3.5,-32,-3,25,0xa47a51);
-for(const yy of [-5.4,-4.45,-3.5]){furniture(6.5,.78,.23,-32,yy,26.65,0x936640);}
-furniture(5,.55,5,33,ROOM_FLOOR,26,0x5e4939);furniture(4.2,.5,4.2,33,-5.45,26,0x8d6951);
-furniture(3.1,2.2,3.1,33,-4.95,26,0xa56d50); // decorative planter base
+furniture(7,3,3,-32,ROOM_FLOOR,25,0x805a3a);furniture(7.6,.4,3.5,-32,-3-CB_FLOOR_DROP,25,0xa47a51);
+for(const yy of [-5.4,-4.45,-3.5]){furniture(6.5,.78,.23,-32,yy-CB_FLOOR_DROP,26.65,0x936640);}
+furniture(5,.55,5,33,ROOM_FLOOR,26,0x5e4939);furniture(4.2,.5,4.2,33,-5.45-CB_FLOOR_DROP,26,0x8d6951);
+furniture(3.1,2.2,3.1,33,-4.95-CB_FLOOR_DROP,26,0xa56d50); // decorative planter base
 furniture(3.2,.5,2.4,16.8,-TABLE_DROP,3,0x765146);furniture(3.0,.15,2.2,16.8,.5-TABLE_DROP,3,0xdfcda7);
 furniture(1.8,.8,1.8,-16.8,-TABLE_DROP,-7,0x75533d);furniture(1.5,.3,1.5,-16.8,.8-TABLE_DROP,-7,0xbaa06e);
+// α0.14.48: reference-room materials; no changes to solid geometry or gameplay.
+function cbStudyWoodTexture(wall){
+ const c=document.createElement('canvas');c.width=c.height=512;
+ const ctx=c.getContext('2d');if(!ctx)return null;
+ let seed=wall?28791:8192;
+ const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const count=wall?8:6;
+ ctx.fillStyle=wall?'#955336':'#68452c';ctx.fillRect(0,0,512,512);
+ for(let i=0;i<count;i++){
+  const x=Math.floor(i*512/count),end=Math.floor((i+1)*512/count),w=end-x;
+  const shade=Math.round(rnd()*24);
+  ctx.fillStyle=wall?`rgb(${145+shade},${78+shade},${47+shade})`:`rgb(${105+shade},${65+shade},${38+shade})`;
+  ctx.fillRect(x+1,0,w-2,512);
+  ctx.strokeStyle='#25180f88';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x+1,0);ctx.lineTo(x+1,512);ctx.stroke();
+  ctx.strokeStyle='#e0b17c40';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(end-2,0);ctx.lineTo(end-2,512);ctx.stroke();
+  for(let j=0;j<24;j++){
+   let a=x+3+rnd()*(w-6),b=Math.min(end-3,Math.max(x+3,a+(rnd()-.5)*13));
+   ctx.strokeStyle=j%3?(wall?'#efb77d55':'#ebbf8429'):(wall?'#542b1c66':'#29190f39');ctx.lineWidth=.55+rnd()*1.25;
+   ctx.beginPath();ctx.moveTo(a,0);ctx.bezierCurveTo(b,170,a+(b-a)*.3,340,b,512);ctx.stroke();
+  }
+  if(wall&&i%2===0){const kx=x+w*.5,ky=85+Math.floor(rnd()*300);for(let q=0;q<5;q++){ctx.strokeStyle=q%2?'#efb77d44':'#512b204a';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(kx,ky,3+q*3,9+q*11,.10,0,Math.PI*2);ctx.stroke();}}
+  if(!wall){const seam=(i*157+81)%512;ctx.fillStyle='#27190e99';ctx.fillRect(x+2,seam,w-4,2);ctx.fillStyle='#c69a6a45';ctx.fillRect(x+2,seam+2,w-4,1);}
+ }
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
+ tex.repeat.set(wall?5:6,wall?1:6);return tex;
+}
+const cbStudyFloorMat=scene.children.find(m=>m.isMesh&&m.geometry?.type==='BoxGeometry'&&m.geometry.parameters.width===80&&m.position.y===ROOM_FLOOR-.5)?.material;
+const cbStudyFloorTexture=cbStudyWoodTexture(false),cbStudyWallTexture=cbStudyWoodTexture(true);
+if(cbStudyFloorMat&&cbStudyFloorTexture){cbStudyFloorMat.map=cbStudyFloorTexture;cbStudyFloorMat.color.setHex(0xffffff);cbStudyFloorMat.roughness=.83;}
+if(cbStudyWallTexture)for(const p of props){if(p.roomWall&&p.m?.material){p.m.material.map=cbStudyWallTexture;p.m.material.color.setHex(0xffffff);p.m.material.roughness=.82;}}
+
 const studyDecor=new T.Group();scene.add(studyDecor);
 function decor(geo,c,x,y,z,em=0){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.65,metalness:.12,emissive:em?c:0,emissiveIntensity:em}));m.position.set(x,y,z);studyDecor.add(m);return m;}
 function decal(w,h,d,x,y,z,c,em=0){return decor(new T.BoxGeometry(w,h,d),c,x,y,z,em)}
 // Wood wainscoting and framed glass: purely decorative, flush with existing walls.
-for(const sx of [-1,1]){for(const yy of [-5.65,-2.6,9.95]){decal(.12,.24,76,sx*38.43,yy,0,0x805e43);decal(76,.24,.12,0,yy,sx*38.43,0x805e43);}}
-for(const xx of [-28,-14,0,14,28]){decal(.24,3,.1,xx,-4.05,38.39,0x9a7755);decal(.24,3,.1,xx,-4.05,-38.39,0x9a7755);}
-const skyPanes=[];for(const xx of [-20,20]){decal(13,10,.18,xx,3,38.33,0x6d4e33);for(const dx of [-3.05,3.05])for(const dy of [-2.18,2.18]){skyPanes.push(decal(5.75,4.05,.11,xx+dx,3+dy,38.18,0x92bbd0,.33));}decal(.38,9.2,.18,xx,3,38.04,0xbfa17a);decal(12,.35,.18,xx,3,38.04,0xbfa17a);for(const dx of [-6.7,6.7]){for(let i=0;i<5;i++)decal(.45,10,.34,xx+dx+(i-2)*.36,3,37.9-(i%2)*.12,0x785d67);}}
+for(const sx of [-1,1]){for(const yy of [-5.65-CB_FLOOR_DROP,-2.6-CB_FLOOR_DROP,9.95]){decal(.12,.24,76,sx*38.43,yy,0,0x805e43);decal(76,.24,.12,0,yy,sx*38.43,0x805e43);}}
+for(const xx of [-28,-14,0,14,28]){decal(.24,3,.1,xx,-4.05-CB_FLOOR_DROP,38.39,0x9a7755);decal(.24,3,.1,xx,-4.05-CB_FLOOR_DROP,-38.39,0x9a7755);}
+const skyPanes=[];for(const xx of [-20,20]){decal(13,10,.18,xx,3,38.33,0x6d4e33);for(const dx of [-3.05,3.05])for(const dy of [-2.18,2.18]){skyPanes.push(decal(5.75,4.05,.11,xx+dx,3+dy,38.18,0x92bbd0,.33));}decal(.38,9.2,.18,xx,3,38.04,0xbfa17a);decal(12,.35,.18,xx,3,38.04,0xbfa17a);for(const dx of [-6.7,6.7]){for(let i=0;i<5;i++)decal(.45,10,.34,xx+dx+(i-2)*.36,3,37.9-(i%2)*.12,0xaa4c50);}}
 // Rug (flush visual layer), gilt book labels, drawer pulls, clock face, foliage.
-let rug=decal(17,.025,14,31,-5.985,17,0x4f5968);for(const xx of [23.2,38.8])decal(.17,.027,13.6,xx,-5.97,17,0xb5a17b);for(const zz of [10.3,23.7])decal(15.7,.027,.17,31,-5.97,zz,0xb5a17b);
+// α0.14.50: reference-inspired carpet ornament, baked once, no new collision geometry.
+function cbStudyRugTexture(){
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');if(!g)return null;
+ g.fillStyle='#813630';g.fillRect(0,0,512,512);
+ g.strokeStyle='#bd915d';g.lineWidth=2;for(const p of [9,15,33,40])g.strokeRect(p,p,512-2*p,512-2*p);
+ const diamond=(x,y,r,color)=>{g.strokeStyle=color;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.stroke();};
+ for(let i=0;i<17;i++){const a=30+i*28;diamond(a,24,6,'#d1a46b');diamond(a,488,6,'#d1a46b');diamond(24,a,6,'#d1a46b');diamond(488,a,6,'#d1a46b');}
+ g.lineWidth=1.1;for(let y=72;y<=440;y+=46)for(let x=72;x<=440;x+=46){diamond(x,y,10,'#b77450');diamond(x,y,4,'#c89964');}
+ g.lineWidth=2;for(const r of [52,61,76])diamond(256,256,r,'#d1a46b');
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+}
+const cbStudyRugMap=cbStudyRugTexture();
+let rug=decal(39,.025,39,0,ROOM_FLOOR+.015,0,0x863c36);if(cbStudyRugMap){rug.material.map=cbStudyRugMap;rug.material.color.setHex(0xffffff);rug.material.roughness=.95;}for(const xx of [-18.8,18.8])decal(.19,.027,37.6,xx,ROOM_FLOOR+.03,0,0xc7a36b);for(const zz of [-18.8,18.8])decal(37.6,.027,.19,0,ROOM_FLOOR+.03,zz,0xc7a36b);
 const shelfLabelStart=studyDecor.children.length;
-for(const base of [-5.5,-1.8,1.9])for(const [j,xx] of [-10,-8.8,-7.6,-6.4,3.5,4.8,6.1,7.4].entries()){const h=1.7+(j%3)*.32;for(const yy of [.2,h-.23])decal(.81,.07,.035,xx,base+yy,shelfZ+1.075,0xb69c72);decal(.54,.28,.035,xx,base+h*.52,shelfZ+1.08,0xc8b18b);}
+for(const base of [-5.5,-1.8,1.9])for(const [j,xx] of [-10,-8.8,-7.6,-6.4,3.5,4.8,6.1,7.4].entries()){const h=1.7+(j%3)*.32;for(const yy of [.2,h-.23])decal(.81,.07,.035,xx,base+yy-CB_FLOOR_DROP,shelfZ+1.075,0xb69c72);decal(.54,.28,.035,xx,base+h*.52-CB_FLOOR_DROP,shelfZ+1.08,0xc8b18b);}
 for(const m of studyDecor.children.slice(shelfLabelStart)){const px=m.position.x+15,pz=-m.position.z+2.8;m.position.x=px;m.position.z=pz;m.rotation.y=Math.PI;}
-for(const yy of [-5.02,-4.07,-3.12])decal(1,.13,.22,-32,yy,26.83,0xc6a36b);
-for(let i=0;i<8;i++){const a=i*Math.PI/4;let m=decor(new T.SphereGeometry(.63,10,8),i%2?0x537e57:0x668a60,33+Math.cos(a)*1.1,-1.8+(i%3)*.55,26+Math.sin(a)*1.1);m.scale.set(.65,1.5,.47);m.rotation.z=Math.cos(a)*.55;}
+for(const yy of [-5.02,-4.07,-3.12])decal(1,.13,.22,-32,yy-CB_FLOOR_DROP,26.83,0xc6a36b);
+for(let i=0;i<8;i++){const a=i*Math.PI/4;let m=decor(new T.SphereGeometry(.63,10,8),i%2?0x537e57:0x668a60,33+Math.cos(a)*1.1,-1.8-CB_FLOOR_DROP+(i%3)*.55,26+Math.sin(a)*1.1);m.scale.set(.65,1.5,.47);m.rotation.z=Math.cos(a)*.55;}
 const clockFace=new T.Group();clockFace.position.set(0,5.6,38.16);studyDecor.add(clockFace);const clockAdd=(geo,col,x,y,z)=>{let m=new T.Mesh(geo,new T.MeshStandardMaterial({color:col,roughness:.55}));m.position.set(x,y,z);clockFace.add(m);return m};clockAdd(new T.CircleGeometry(3.05,48),0x5a3f2d,0,0,0).rotation.y=Math.PI;clockAdd(new T.CircleGeometry(2.72,48),0xe3d0ad,0,0,-.07).rotation.y=Math.PI;for(let i=0;i<12;i++){let a=i*Math.PI/6;let m=clockAdd(new T.BoxGeometry(.12,.28,.06),0x624b37,Math.sin(a)*2.35,Math.cos(a)*2.35,-.15);m.rotation.z=-a;}
 function hand(len,col){let g=new T.Group();clockFace.add(g);let m=new T.Mesh(new T.BoxGeometry(.1,len,.07),new T.MeshStandardMaterial({color:col}));m.position.set(0,len*.42,-.23);g.add(m);return g}const minuteHand=hand(2.1,0x65472c),hourHand=hand(1.4,0x382c23);
 decal(2.15,4.6,.22,0,1.15,38.15,0x715138);decal(1.72,4.2,.21,0,1.15,37.98,0x44352b);const pendulum=new T.Group();pendulum.position.set(0,3.05,37.78);studyDecor.add(pendulum);const rod=new T.Mesh(new T.BoxGeometry(.075,3.1,.075),new T.MeshStandardMaterial({color:0xc8a871,metalness:.55,roughness:.3}));rod.position.y=-1.55;pendulum.add(rod);const bob=new T.Mesh(new T.CylinderGeometry(.56,.56,.13,32),new T.MeshStandardMaterial({color:0xc8a871,metalness:.55,roughness:.3}));bob.rotation.x=Math.PI/2;bob.position.y=-3;pendulum.add(bob);
@@ -626,15 +669,15 @@ for(const xx of [-5.1,0,5.1])rb(.24,10,.3,xx,3.0,-37.48,0xe1bc84);
 for(const yy of [1,5])rb(16,.22,.3,0,yy,-37.48,0xe1bc84);
 rb(20,.19,.45,0,9.2,-37.25,0xc8a56c);
 for(const sign of [-1,1])for(let j=0;j<12;j++){
- const m=roomMesh(roomExpansion,new T.CylinderGeometry(.25,.34,11.0,9),j%2?0x69404a:0x865766,sign*(6.5+j*.28),3.4,-37.22+(j%2)*.12);m.rotation.z=sign*.012;
+ const m=roomMesh(roomExpansion,new T.CylinderGeometry(.25,.34,11.0,9),j%2?0xa5484e:0xc56869,sign*(6.5+j*.28),3.4,-37.22+(j%2)*.12);m.rotation.z=sign*.012;
 }
 furniture(17,.28,1.7,0,-2.75,-37.3,0xb68d62);
 for(const xx of [-15.5,-12,12,15.5]){rb(.9,1.7,.24,xx,5.4,-37.55,0x9f7445);rb(.14,.14,1.2,xx,5.05,-37.0,0xd1ab70);roomMesh(roomExpansion,new T.CylinderGeometry(.51,.78,.92,16),0xffd89b,xx,5.65,-36.55,.75);}
 // Fireplace and framed picture, solid hearth and mantle.
 const fireX=-26,fireZ=-35.4,firePropStart=props.length,fireDecorStart=roomExpansion.children.length;
-furniture(10,.55,5.0,fireX,ROOM_FLOOR,fireZ+.7,0x746359);for(const xx of [-3.5,3.5])furniture(2.4,5.3,2.4,fireX+xx,-5.45,fireZ,0x8c6553);furniture(10,1.0,2.8,fireX,-.3,fireZ,0x956c55);furniture(11,.38,3.5,fireX,.7,fireZ,0xa98765);rb(5.6,4.8,.24,fireX,-3.0,fireZ-1.05,0x251c1a);for(let j=0;j<4;j++){const log=roomMesh(roomExpansion,new T.CylinderGeometry(.35,.35,2.9,10),0x67412a,fireX+(j-1.5)*.95,-4.98,fireZ+.28);log.rotation.z=Math.PI/2;log.rotation.y=j%2?.35:-.3;}
-const fireFlames=[];for(let j=0;j<9;j++){let m=roomMesh(roomExpansion,new T.SphereGeometry(.65,9,7),j%3?0xff8a37:0xffce65,fireX+(j%5-2)*.7,-4.2+(j%3)*.16,fireZ+.45+(j%2)*.35,.75);fireFlames.push(m);}
-const fireLight=new T.PointLight(0xff9b55,17,13,2);fireLight.position.set(fireX,-3.5,fireZ+2);scene.add(fireLight);
+furniture(10,.55,5.0,fireX,ROOM_FLOOR,fireZ+.7,0x746359);for(const xx of [-3.5,3.5])furniture(2.4,5.3,2.4,fireX+xx,-5.45-CB_FLOOR_DROP,fireZ,0x8c6553);furniture(10,1.0,2.8,fireX,-.3-CB_FLOOR_DROP,fireZ,0x956c55);furniture(11,.38,3.5,fireX,.7-CB_FLOOR_DROP,fireZ,0xa98765);rb(5.6,4.8,.24,fireX,-3.0-CB_FLOOR_DROP,fireZ-1.05,0x251c1a);for(let j=0;j<4;j++){const log=roomMesh(roomExpansion,new T.CylinderGeometry(.35,.35,2.9,10),0x67412a,fireX+(j-1.5)*.95,-4.98-CB_FLOOR_DROP,fireZ+.28);log.rotation.z=Math.PI/2;log.rotation.y=j%2?.35:-.3;}
+const fireFlames=[];for(let j=0;j<9;j++){let m=roomMesh(roomExpansion,new T.SphereGeometry(.65,9,7),j%3?0xff8a37:0xffce65,fireX+(j%5-2)*.7,-4.2-CB_FLOOR_DROP+(j%3)*.16,fireZ+.45+(j%2)*.35,.75);fireFlames.push(m);}
+const fireLight=new T.PointLight(0xff9b55,17,13,2);fireLight.position.set(fireX,-3.5-CB_FLOOR_DROP,fireZ+2);scene.add(fireLight);
 rb(8,5.1,.24,fireX,4.6,-37.85,0x67452e);rb(7.4,4.5,.24,fireX,4.6,-37.68,0xcba16c);rb(6.9,4,.24,fireX,4.6,-37.5,0x6c8a83);rb(6.8,1.5,.06,fireX,3.45,-37.32,0xb9a179);for(let j=0;j<5;j++){let m=roomMesh(roomExpansion,new T.ConeGeometry(1.2,2.2,3),0x506f61,fireX+(j-2)*1.2,4.1+(j%2)*.55,-37.24);m.rotation.z=.1*j;}
 // Rotate fireplace and its picture onto the left wall; scale their width together.
 for(const o of props.slice(firePropStart)){const nx=-35.4+(o.z-fireZ),nz=-(o.x-fireX)*1.6,w=o.w,d=o.d;o.x=nx;o.z=nz;o.w=d;o.d=w*1.6;o.m.position.x=nx;o.m.position.z=nz;o.m.rotation.y=Math.PI/2;o.m.scale.x*=1.6;}
@@ -643,9 +686,9 @@ fireLight.position.x=-33.4;fireLight.position.z=0;
 // Right-wall decorative door.
 const doorDecorStart=roomExpansion.children.length;
 rb(8.2,12,.35,31,0,-37.95,0x5a3d2b);rb(7.4,11.4,.35,31,-.3,-37.7,0x8e6344);for(const yy of [-3.4,2.5]){rb(5.7,4.25,.15,31,yy,-37.43,0x70492f);rb(5.1,3.7,.15,31,yy,-37.31,0x986f4c);}roomMesh(roomExpansion,new T.SphereGeometry(.26,12,8),0xe4ba73,28.3,-1,-37.04,.1);
-for(const m of roomExpansion.children.slice(doorDecorStart)){const ox=m.position.x,oz=m.position.z;m.position.x=-oz;m.position.z=(ox-31)*1.45;m.rotation.y-=Math.PI/2;m.scale.x*=1.45;}
+for(const m of roomExpansion.children.slice(doorDecorStart)){const ox=m.position.x,oz=m.position.z;m.position.x=-oz;m.position.z=(ox-31)*1.45;m.position.y-=CB_FLOOR_DROP;m.rotation.y-=Math.PI/2;m.scale.x*=1.45;}
 // Small solid decorative knob/ledge on the side door.
-furniture(.75,.24,.85,36.7,-1.1,-3.9,0xcba46b);
+furniture(.75,.24,.85,36.7,-1.1-CB_FLOOR_DROP,-3.9,0xcba46b);
 // One large central chandelier with a visible solid decorative canopy.
 const chandelier=new T.Group();roomExpansion.add(chandelier);
 const brassC=0xa37a42,trimC=0xe3c184;
@@ -668,23 +711,24 @@ for(let j=0;j<6;j++){
 }
 const chLight=new T.PointLight(0xffd9a0,7,27,2);chLight.position.set(0,7.9,0);chandelier.add(chLight);
 // A wooden toy train travels on an irregular closed floor track. Visual only.
+const CB_TRAIN_SCALE=1.16,CB_TRAIN_RATE=.01224,CB_TRAIN_SPACING=.0195;
 const trackPts=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2,rx=25+.22*Math.sin(a*3)+.13*Math.cos(a*5),rz=27.4+.30*Math.cos(a*2)-.14*Math.sin(a*4);trackPts.push(new T.Vector3(Math.cos(a)*rx,ROOM_FLOOR+.13,Math.sin(a)*rz));}
 const trainPath=new T.CatmullRomCurve3(trackPts,true,'centripetal');const railGroup=new T.Group();scene.add(railGroup);
-for(const sign of [-1,1]){const ps=[];for(let i=0;i<96;i++){const t=i/96,p=trainPath.getPointAt(t),v=trainPath.getTangentAt(t);p.x+=sign*v.z*.68;p.z-=sign*v.x*.68;ps.push(p);}const c=new T.CatmullRomCurve3(ps,true);roomMesh(railGroup,new T.TubeGeometry(c,128,.085,5,true),0x655449,0,0,0);}
-for(let i=0;i<100;i++){const t=i/100,p=trainPath.getPointAt(t),v=trainPath.getTangentAt(t),m=roomBox(railGroup,2.0,.12,.29,p.x,ROOM_FLOOR+.07,p.z,0x936542);m.rotation.y=Math.atan2(v.x,v.z);}
-const trainCars=[];for(let j=0;j<4;j++){const g=new T.Group();scene.add(g);trainCars.push(g);const c=[0xb9463e,0x457b8a,0xc49b46,0x65936d][j];roomBox(g,1.65,.45,2.7,0,.55,0,0x775032);for(const sx of [-1,1])for(const zz of [-.85,.85]){const w=roomMesh(g,new T.CylinderGeometry(.39,.39,.2,14),0x473931,sx*.89,.35,zz);w.rotation.z=Math.PI/2;const hub=roomMesh(g,new T.CylinderGeometry(.16,.16,.23,10),0xd6b475,sx*.9,.35,zz);hub.rotation.z=Math.PI/2;}
+for(const sign of [-1,1]){const ps=[];for(let i=0;i<96;i++){const t=i/96,p=trainPath.getPointAt(t),v=trainPath.getTangentAt(t);p.x+=sign*v.z*.68*CB_TRAIN_SCALE;p.z-=sign*v.x*.68*CB_TRAIN_SCALE;ps.push(p);}const c=new T.CatmullRomCurve3(ps,true);roomMesh(railGroup,new T.TubeGeometry(c,128,.085,5,true),0x655449,0,0,0);}
+for(let i=0;i<100;i++){const t=i/100,p=trainPath.getPointAt(t),v=trainPath.getTangentAt(t),m=roomBox(railGroup,2.0*CB_TRAIN_SCALE,.12,.29,p.x,ROOM_FLOOR+.07,p.z,0x936542);m.rotation.y=Math.atan2(v.x,v.z);}
+const trainCars=[];for(let j=0;j<4;j++){const g=new T.Group();scene.add(g);g.scale.setScalar(CB_TRAIN_SCALE);trainCars.push(g);const c=[0xb9463e,0x457b8a,0xc49b46,0x65936d][j];roomBox(g,1.65,.45,2.7,0,.55,0,0x775032);for(const sx of [-1,1])for(const zz of [-.85,.85]){const w=roomMesh(g,new T.CylinderGeometry(.39,.39,.2,14),0x473931,sx*.89,.35,zz);w.rotation.z=Math.PI/2;const hub=roomMesh(g,new T.CylinderGeometry(.16,.16,.23,10),0xd6b475,sx*.9,.35,zz);hub.rotation.z=Math.PI/2;}
 if(j===0){const boiler=roomMesh(g,new T.CylinderGeometry(.6,.6,1.5,18),c,0,1.15,.42);boiler.rotation.x=Math.PI/2;roomBox(g,1.48,1.4,1.1,0,1.35,-.72,0x448179);roomBox(g,1.75,.2,1.4,0,2.14,-.72,0x6b4932);roomMesh(g,new T.CylinderGeometry(.29,.21,.7,14),0x4c3c32,0,1.98,.86);roomMesh(g,new T.CylinderGeometry(.36,.36,.15,14),0xb89156,0,2.36,.86);roomMesh(g,new T.SphereGeometry(.18,12,8),0xffd581,0,1.35,1.19,.5);}else if(j===1){for(const sx of [-1,1])for(const zz of [-1,1])roomBox(g,.18,1.35,.18,sx*.68,1.4,zz,c);roomBox(g,1.85,.22,2.65,0,2.14,0,c);roomBox(g,1.65,.55,2.5,0,.95,0,c);}else{roomBox(g,1.65,.24,2.55,0,.87,0,c);for(const sx of [-1,1])roomBox(g,.18,.68,2.55,sx*.75,1.25,0,c);for(const zz of [-1.18,1.18])roomBox(g,1.5,.68,.18,0,1.25,zz,c);}if(j<3)roomBox(g,.18,.16,.7,0,.55,-1.45,0x785d43);}
-const cargoDeckY=.99,trainRidePrev=[null,null,null,null];
+const cargoDeckY=.99*CB_TRAIN_SCALE,trainRidePrev=[null,null,null,null];
 let cargoBoarding=null;
-function cargoLocal(px,pz,g){const dx=px-g.position.x,dz=pz-g.position.z,a=g.rotation.y;return {x:dx*Math.cos(a)-dz*Math.sin(a),z:dx*Math.sin(a)+dz*Math.cos(a)};}
+function cargoLocal(px,pz,g){const dx=px-g.position.x,dz=pz-g.position.z,a=g.rotation.y;return {x:(dx*Math.cos(a)-dz*Math.sin(a))/CB_TRAIN_SCALE,z:(dx*Math.sin(a)+dz*Math.cos(a))/CB_TRAIN_SCALE};}
 function cargoFloor(px,pz,py,ny){let floor=ROOM_FLOOR;for(let j=2;j<4;j++){const g=trainCars[j],a=cargoLocal(px,pz,g),top=g.position.y+cargoDeckY;if(Math.abs(a.x)<.69&&Math.abs(a.z)<1.05&&py>=top-.08&&ny<=top)floor=Math.max(floor,top);}return floor;}
-function carryCargoRider(j,p,a){const g=trainCars[j],old=trainRidePrev[j];if(j<2||!old||!active||duel?.terminalAt||cargoBoarding||linkMotion||crownMotion||vy>.2)return;const top=old.y+cargoDeckY;if(Math.abs(y-top)>.10)return;const dx=x-old.x,dz=z-old.z,lx=dx*Math.cos(old.a)-dz*Math.sin(old.a),lz=dx*Math.sin(old.a)+dz*Math.cos(old.a);if(Math.abs(lx)>.69||Math.abs(lz)>1.05||Math.hypot(p.x-old.x,p.z-old.z)>.7)return;const nx=p.x+lx*Math.cos(a)+lz*Math.sin(a),nz=p.z-lx*Math.sin(a)+lz*Math.cos(a),ny=p.y+cargoDeckY;if(!roomMotionBlocked(x,y,z,nx,ny,nz)){x=nx;z=nz;y=ny;vy=0;}}
+function carryCargoRider(j,p,a){const g=trainCars[j],old=trainRidePrev[j];if(j<2||!old||!active||duel?.terminalAt||cargoBoarding||linkMotion||crownMotion||vy>.2)return;const top=old.y+cargoDeckY;if(Math.abs(y-top)>.10)return;const dx=x-old.x,dz=z-old.z,lx=(dx*Math.cos(old.a)-dz*Math.sin(old.a))/CB_TRAIN_SCALE,lz=(dx*Math.sin(old.a)+dz*Math.cos(old.a))/CB_TRAIN_SCALE;if(Math.abs(lx)>.69||Math.abs(lz)>1.05||Math.hypot(p.x-old.x,p.z-old.z)>.7)return;const nx=p.x+(lx*Math.cos(a)+lz*Math.sin(a))*CB_TRAIN_SCALE,nz=p.z+(-lx*Math.sin(a)+lz*Math.cos(a))*CB_TRAIN_SCALE,ny=p.y+cargoDeckY;if(!roomMotionBlocked(x,y,z,nx,ny,nz)){x=nx;z=nz;y=ny;vy=0;}}
 function cargoWallBlocks(px,pz,py,nx,nz,r=.32){
- for(let j=2;j<4;j++){const g=trainCars[j],base=g.position.y;if(py>=base+1.59-.025||py+1.4<=base+.91)continue;
+ for(let j=2;j<4;j++){const g=trainCars[j],base=g.position.y;if(py>=base+1.59*CB_TRAIN_SCALE-.025||py+1.4<=base+.91*CB_TRAIN_SCALE)continue;
   const a=cargoLocal(px,pz,g),b=cargoLocal(nx,nz,g);
   for(const [cx,cz,hx,hz] of [[-.75,0,.09,1.275],[.75,0,.09,1.275],[0,-1.18,.75,.09],[0,1.18,.75,.09]]){
    const dist=p=>Math.hypot(Math.max(0,Math.abs(p.x-cx)-hx),Math.max(0,Math.abs(p.z-cz)-hz));
-   const da=dist(a),db=dist(b);if(db<r-.001&&db<da-.0001)return true;
+   const da=dist(a),db=dist(b);if(db<(r-.001)/CB_TRAIN_SCALE&&db<da-.0001)return true;
   }
  }return false;
 }
@@ -693,7 +737,7 @@ function cargoBoardCandidate(px,py,pz,dx,dz){
  const len=Math.hypot(dx,dz);if(len<.0001)return null;let best=null;
  for(let j=2;j<4;j++){
   const g=trainCars[j],p=cargoLocal(px,pz,g),base=g.position.y;
-  if(py<base-.35||py>=base+1.64||Math.abs(p.x)<.66&&Math.abs(p.z)<1.08)continue;
+  if(py<base-.35||py>=base+1.64*CB_TRAIN_SCALE||Math.abs(p.x)<.66&&Math.abs(p.z)<1.08)continue;
   const ex=Math.max(0,Math.abs(p.x)-.84),ez=Math.max(0,Math.abs(p.z)-1.275),d=Math.hypot(ex,ez);
   if(d>.68)continue;
   const ahead=cargoLocal(px+dx/len*.3,pz+dz/len*.3,g);
@@ -706,20 +750,20 @@ function tickCargoBoard(dt){
  const b=cargoBoarding;if(!b)return false;const g=trainCars[b.j];
  b.t=Math.min(1,b.t+dt/.55);
  const u=T.MathUtils.smoothstep(b.t,0,.45),v=T.MathUtils.smoothstep(b.t,.45,.84),w=T.MathUtils.smoothstep(b.t,.84,1);
- const lx=T.MathUtils.lerp(b.ax,b.tx,v),lz=T.MathUtils.lerp(b.az,b.tz,v),ly=T.MathUtils.lerp(T.MathUtils.lerp(b.ay,1.66,u),cargoDeckY,w),a=g.rotation.y;
- const nx=g.position.x+lx*Math.cos(a)+lz*Math.sin(a),nz=g.position.z-lx*Math.sin(a)+lz*Math.cos(a),ny=g.position.y+ly;
+ const lx=T.MathUtils.lerp(b.ax,b.tx,v),lz=T.MathUtils.lerp(b.az,b.tz,v),ly=T.MathUtils.lerp(T.MathUtils.lerp(b.ay,1.66*CB_TRAIN_SCALE,u),cargoDeckY,w),a=g.rotation.y;
+ const nx=g.position.x+(lx*Math.cos(a)+lz*Math.sin(a))*CB_TRAIN_SCALE,nz=g.position.z+(-lx*Math.sin(a)+lz*Math.cos(a))*CB_TRAIN_SCALE,ny=g.position.y+ly;
  if(roomMotionBlocked(x,y,z,nx,ny,nz)){cargoBoarding=null;return false;}
  x=nx;z=nz;y=ny;vy=0;if(b.t>=1){cargoBoarding=null;gameSound('cargo');}return true;
 }
-function trainLocal(px,pz,g){const dx=px-g.position.x,dz=pz-g.position.z,a=g.rotation.y;return {x:dx*Math.cos(a)-dz*Math.sin(a),z:dx*Math.sin(a)+dz*Math.cos(a)};}
+function trainLocal(px,pz,g){const dx=px-g.position.x,dz=pz-g.position.z,a=g.rotation.y;return {x:(dx*Math.cos(a)-dz*Math.sin(a))/CB_TRAIN_SCALE,z:(dx*Math.sin(a)+dz*Math.cos(a))/CB_TRAIN_SCALE};}
 // Car-local scenery collision. Cargo floors are open for boarding from above.
 function trainContact(px,py,pz,r,bodyHeight){
  let best=null;
  for(let j=0;j<trainCars.length;j++){
   const g=trainCars[j],p=trainLocal(px,pz,g),base=g.position.y;
-  const cargo=j>=2,top=base+(cargo?cargoDeckY:2.45);
+  const cargo=j>=2,top=base+(cargo?cargoDeckY:2.45*CB_TRAIN_SCALE);
   if(py>=top-.065||py+bodyHeight<=base+.05)continue;
-  const hx=.94+r,hz=1.35+r;
+  const hx=.94+r/CB_TRAIN_SCALE,hz=1.35+r/CB_TRAIN_SCALE;
   if(Math.abs(p.x)>=hx||Math.abs(p.z)>=hz)continue;
   const sx=p.x<0?-1:1,sz=p.z<0?-1:1;
   const mx=hx-Math.abs(p.x),mz=hz-Math.abs(p.z);
@@ -727,7 +771,7 @@ function trainContact(px,py,pz,r,bodyHeight){
   const front=j===0&&!faceSide&&p.z>.82&&Math.abs(p.x)<.72;
   const back=p.z<-.92&&mz<=mx;
   const lx=faceSide?sx:0,lz=faceSide?0:(front?1:(back?-1:sz));
-  const a=g.rotation.y,depth=Math.min(mx,mz);
+  const a=g.rotation.y,depth=Math.min(mx,mz)*CB_TRAIN_SCALE;
   const contact={j,front,back,depth,dx:lx*Math.cos(a)+lz*Math.sin(a),dz:-lx*Math.sin(a)+lz*Math.cos(a),score:Math.min(mx,mz)+Math.abs(p.x)*.02+Math.abs(p.z)*.02};
   if(!best||contact.score<best.score)best=contact;
  }
@@ -742,7 +786,7 @@ function trainCollisionTick(now){
   const nx=T.MathUtils.clamp(x+hit.dx*step,-ARENA+.7,ARENA-.7),nz=T.MathUtils.clamp(z+hit.dz*step,-ARENA+.7,ARENA-.7);
   if(!roomMotionBlocked(x,y,z,nx,y,nz)){x=nx;z=nz;}
   // Retain the existing front-contact penalty, not for the sides or cargo cars.
-  if(hit.front&&now-lastTrainBump>360&&hp>0){vy=Math.max(vy,1.18);hp=Math.max(0,hp-7);markCrackDamage(now,false);lastTrainBump=now;}
+  if(hit.front&&now-lastTrainBump>360&&hp>0){vy=Math.max(vy,1.18);hp=Math.max(0,hp-9);markCrackDamage(now,false);lastTrainBump=now;const a=trainCars[hit.j].rotation.y;for(let k=0;k<3;k++){const nx=T.MathUtils.clamp(x+Math.sin(a)*.22,-ARENA+.7,ARENA-.7),nz=T.MathUtils.clamp(z+Math.cos(a)*.22,-ARENA+.7,ARENA-.7);if(roomMotionBlocked(x,y,z,nx,y,nz))break;x=nx;z=nz;}}
  }
  // Summoned toy figures also respect moving scenery; no damage or combat changes.
  for(const a of support){if(!a.g||!a.entry?.alive)continue;const p=a.g.position,h=trainContact(p.x,p.y,p.z,NAV_R,1.1);if(!h)continue;
@@ -762,7 +806,7 @@ function trainCollisionTick(now){
 }
 
 const smokePuffs=[];for(let i=0;i<12;i++){let m=new T.Mesh(new T.SphereGeometry(.44,9,7),new T.MeshStandardMaterial({color:0xfff8e7,transparent:true,opacity:0,depthWrite:false}));scene.add(m);smokePuffs.push(m);}
-let lastWhistle=-Infinity;function roomDecorTick(now){const sec=Date.now()/1000,t=(sec*.012)%1;for(let j=0;j<4;j++){const u=(t-j*.015+1)%1,p=trainPath.getPointAt(u),v=trainPath.getTangentAt(u);const a=Math.atan2(v.x,v.z);carryCargoRider(j,p,a);trainCars[j].position.copy(p);trainCars[j].rotation.y=a;trainRidePrev[j]={x:p.x,y:p.y,z:p.z,a};}trainCollisionTick(now);if(cbGraphics.decor)for(let j=0;j<smokePuffs.length;j++){const a=(sec*.65+j/smokePuffs.length)%1,u=(t-a*.018+1)%1,p=trainPath.getPointAt(u),v=trainPath.getTangentAt(u),m=smokePuffs[j];m.position.set(p.x+v.x*.86+Math.sin(j*2+a*3)*a*.35,p.y+2.4+a*2.1,p.z+v.z*.86);m.scale.setScalar(.48+a*1.15);m.material.opacity=(1-a)*.5;}fireFlames.forEach((m,j)=>{const f=.72+.22*Math.sin(sec*5+j*2.4);m.scale.set(.7,f*1.8,.65);m.position.y=-4.0+f*.42+(j%3)*.15;});fireLight.intensity=13+3*Math.sin(sec*5.7);if(now-lastWhistle>42000&&now>25000&&audio?.state==='running'&&($('start').style.display!=='none'||active)){lastWhistle=now;cbRoomWhistle();}}
+let lastWhistle=-Infinity;function roomDecorTick(now){const sec=Date.now()/1000,t=(sec*CB_TRAIN_RATE)%1;for(let j=0;j<4;j++){const u=(t-j*CB_TRAIN_SPACING+1)%1,p=trainPath.getPointAt(u),v=trainPath.getTangentAt(u);const a=Math.atan2(v.x,v.z);carryCargoRider(j,p,a);trainCars[j].position.copy(p);trainCars[j].rotation.y=a;trainRidePrev[j]={x:p.x,y:p.y,z:p.z,a};}trainCollisionTick(now);if(cbGraphics.decor)for(let j=0;j<smokePuffs.length;j++){const a=(sec*.65+j/smokePuffs.length)%1,u=(t-a*.018+1)%1,p=trainPath.getPointAt(u),v=trainPath.getTangentAt(u),m=smokePuffs[j];m.position.set(p.x+v.x*.86*CB_TRAIN_SCALE+Math.sin(j*2+a*3)*a*.35,p.y+2.4*CB_TRAIN_SCALE+a*2.1,p.z+v.z*.86*CB_TRAIN_SCALE);m.scale.setScalar(.48+a*1.15);m.material.opacity=(1-a)*.5;}fireFlames.forEach((m,j)=>{const f=.72+.22*Math.sin(sec*5+j*2.4);m.scale.set(.7,f*1.8,.65);m.position.y=-4.0-CB_FLOOR_DROP+f*.42+(j%3)*.15;});fireLight.intensity=13+3*Math.sin(sec*5.7);if(now-lastWhistle>42000&&now>25000&&audio?.state==='running'&&($('start').style.display!=='none'||active)){lastWhistle=now;cbRoomWhistle();}}
 
 // Static tabletop geometry is registered before any chess pieces or temporary effects exist.
 scene.updateMatrixWorld(true);
@@ -2165,15 +2209,15 @@ function tb(parent,w,h,d,x,y,z,c,em=0,map=null){return tmesh(parent,new T.BoxGeo
 function tc(parent,rt,rb,h,x,y,z,c,em=0){return tmesh(parent,new T.CylinderGeometry(rt,rb,h,20),c,x,y,z,em);}
 function ts(parent,r,x,y,z,c,em=0){return tmesh(parent,new T.SphereGeometry(r,16,10),c,x,y,z,em);}
 function tlight(c,i,x,y,z,r=13){const l=new T.PointLight(c,i,r,2);l.position.set(x,y,z);titleRoom.add(l);return l;}
-const tShell=tg(titleRoom);const tWall=0xa27555,tTrim=0x6f452e;
-tb(tShell,14,.18,14,0,-.09,0,0x8e6845,0,tWood);tb(tShell,14,.22,14,0,6.7,0,0x56382c);tb(tShell,14,6.6,.22,0,3.3,-7,tWall,0,tWood);for(const s of [-1,1]){tb(tShell,.22,6.6,14,s*7,3.3,0,tWall,0,tWood);for(const y of [.16,1.35,6.37]){tb(tShell,.16,.15,13.8,s*6.84,y,0,tTrim);}}for(const y of [.16,1.35,6.37])tb(tShell,13.8,.15,.16,0,y,-6.84,tTrim);
+const tShell=tg(titleRoom);const tWallGrain=cbStudyWallTexture?.clone()||tWood;if(tWallGrain!==tWood){tWallGrain.repeat.set(1.5,1);tWallGrain.needsUpdate=true;}const tWall=0xb37b55,tTrim=0x6f452e;
+tb(tShell,14,.18,14,0,-.09,0,0x8e6845,0,tWood);tb(tShell,14,.22,14,0,6.7,0,0x713b31);tb(tShell,14,6.6,.22,0,3.3,-7,cbStudyWallTexture?0xffffff:tWall,0,tWallGrain);for(const s of [-1,1]){tb(tShell,.22,6.6,14,s*7,3.3,0,cbStudyWallTexture?0xffffff:tWall,0,tWallGrain);for(const y of [.16,1.35,6.37]){tb(tShell,.16,.15,13.8,s*6.84,y,0,tTrim);}}for(const y of [.16,1.35,6.37])tb(tShell,13.8,.15,.16,0,y,-6.84,tTrim);
 for(let i=-6;i<=6;i++)tb(tShell,.025,.012,13.8,i,0.008,0,0x63452f);
-const rugT=tg(titleRoom);tb(rugT,7.8,.025,7.1,0,.018,.35,0x8c3e3a);for(const s of [-1,1]){tb(rugT,.14,.028,6.8,s*3.73,.035,.35,0xe0b47a);tb(rugT,7.5,.028,.14,0,.035,.35+s*3.39,0xe0b47a);}for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const m=tb(rugT,.24,.025,.24,i*.96,.04,j*.88+.35,0xe2bd80);m.rotation.y=Math.PI/4;}
+const rugT=tg(titleRoom);tb(rugT,7.8,.025,7.1,0,.018,.35,cbStudyRugMap?0xffffff:0x8c3e3a,0,cbStudyRugMap);for(const s of [-1,1]){tb(rugT,.14,.028,6.8,s*3.73,.035,.35,0xe0b47a);tb(rugT,7.5,.028,.14,0,.035,.35+s*3.39,0xe0b47a);}for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const m=tb(rugT,.24,.025,.24,i*.96,.04,j*.88+.35,0xe2bd80);m.rotation.y=Math.PI/4;}
 const desk=tg(titleRoom);tb(desk,3.9,.28,3.7,0,1.67,.65,0xd5a572,0,tWood);for(const sx of [-1,1])for(const sz of [-1,1]){tb(desk,.31,1.52,.31,sx*1.61,.77,.65+sz*1.5,0x68472f);tb(desk,.41,.12,.41,sx*1.61,.09,.65+sz*1.5,0x96704a);}
 const chess=tg(titleRoom,'go');tb(chess,3.02,.13,3.02,0,1.88,.65,0x50372c);for(let r=0;r<8;r++)for(let c=0;c<8;c++)tb(chess,.35,.045,.35,(c-3.5)*.35,1.969,.65+(r-3.5)*.35,(r+c)%2?0x544337:0xecd7ad);titleAnchors.set('go',new T.Vector3(0,2.34,.65));
 for(const s of [-1,1]){const id=s<0?'join':'host',g=tg(titleRoom,id);g.position.set(s*2.88,0,.65);const wood=0x70492e;for(const x of [-.61,.61])for(const z of [-.62,.62])tb(g,.16,.88,.16,x,.44,z,wood);tb(g,1.55,.18,1.63,0,.88,0,wood);tb(g,1.35,.19,1.43,0,1.01,0,0xa64e4d);for(const z of [-.68,.68]){tb(g,.18,2.1,.18,s*.65,1.48,z,wood);tb(g,1.36,.13,.16,0,1.53,z,0xb38858);tb(g,.15,.51,.15,-s*.58,1.26,z,wood);}tb(g,.17,1.34,1.4,s*.65,1.87,0,0x743b35);tb(g,.19,.14,1.64,s*.65,2.61,0,0xc29a65);titleAnchors.set(id,new T.Vector3(s*2.68,2.88,.65));}
 // Back wall: long curtains, glass and two distinct menu sconces.
-const win=tg(titleRoom);tb(win,4.6,3.55,.18,0,3.65,-6.76,0x573a2b);tb(win,4.3,3.28,.12,0,3.65,-6.64,0x8cbacb,.38);tb(win,4.3,.75,.05,0,2.43,-6.55,0x4e8499,.25);for(const x of [-2.14,-.71,.71,2.14])tb(win,.09,3.3,.19,x,3.65,-6.49,0x704c36);for(const y of [2.03,3.05,4.23,5.29])tb(win,4.42,.11,.19,0,y,-6.49,0x704c36);tc(win,.075,.075,5.6,0,5.65,-6.38,0xc9a36a).rotation.z=Math.PI/2;for(const s of [-1,1])for(let j=0;j<9;j++){const m=tc(win,.105,.15,4.7,s*(1.73+j*.115),3.24,-6.25+(j%2)*.12,j%2?0x934746:0xb66a60);m.rotation.z=s*.012;}
+const win=tg(titleRoom);tb(win,4.6,3.55,.18,0,3.65,-6.76,0x573a2b);tb(win,4.3,3.28,.12,0,3.65,-6.64,0x8cbacb,.38);tb(win,4.3,.75,.05,0,2.43,-6.55,0x4e8499,.25);for(const x of [-2.14,-.71,.71,2.14])tb(win,.09,3.3,.19,x,3.65,-6.49,0x704c36);for(const y of [2.03,3.05,4.23,5.29])tb(win,4.42,.11,.19,0,y,-6.49,0x704c36);tc(win,.075,.075,5.6,0,5.65,-6.38,0xc9a36a).rotation.z=Math.PI/2;for(const s of [-1,1])for(let j=0;j<9;j++){const m=tc(win,.105,.15,4.7,s*(1.73+j*.115),3.24,-6.25+(j%2)*.12,j%2?0xa5484e:0xc56869);m.rotation.z=s*.012;}
 function sconce(id,x,y,z,angle=0){const g=tg(titleRoom,id);g.position.set(x,y,z);g.rotation.y=angle;tb(g,.32,.76,.12,0,0,0,0xa87c48);tb(g,.12,.13,.45,0,-.07,.23,0xcba05b);tc(g,.22,.36,.43,0,.22,.48,0xffdfab,.75);ts(g,.11,0,-.08,.48,0xffd89b,.9);const p=new T.Vector3(0,.72,.46);g.updateMatrixWorld(true);if(id)titleAnchors.set(id,g.localToWorld(p));const l=new T.Vector3(0,.15,.85);g.localToWorld(l);tlight(0xffc57e,3.2,l.x,l.y,l.z,5);return g;}
 function titleLampPair(id,side){const a=sconce(null,side*3.95,3.46,-6.72),b=sconce(null,side*5.10,3.46,-6.72),g=tg(titleRoom,id);g.add(a,b);titleAnchors.set(id,new T.Vector3(side*4.525,4.18,-6.26));}
 titleLampPair('titleArchive',-1);titleLampPair('titleSettings',1);
@@ -2972,7 +3016,7 @@ window.addEventListener('resize',()=>{cbApplyLayout();if(!cbEditor.hidden){cbDef
  // 4. 3D SPATIAL NAVIGATION & TACTICAL ESCAPE / COVER EVALUATOR
  // ============================================================================
  const NAV_STEP=2,NAV_BOUND=36,NAV_MEMORY='cbNavRoomV1',NAV_CAP=400;
- const navGoals={desk:{x:0,z:16,y:-.36,label:'机の上'},floor:{x:0,z:26,y:ROOM_FLOOR,label:'床'},chair:{x:26,z:0,y:-2.35,label:'椅子の座面'},board:{x:0,z:0,y:0,label:'チェス盤中央'}};
+ const navGoals={desk:{x:0,z:16,y:-.36,label:'机の上'},floor:{x:0,z:26,y:ROOM_FLOOR,label:'床'},chair:{x:26,z:0,y:CB_CHAIR_SEAT,label:'椅子の座面'},board:{x:0,z:0,y:0,label:'チェス盤中央'}};
  let navMemory={},navRun=null,navTeaching=null;
  try{const raw=JSON.parse(localStorage.getItem(NAV_MEMORY)||'{}');for(const [k,v] of Object.entries(raw).slice(-NAV_CAP))if(/^-?\d+,-?\d+,-?\d+(?:\.\d+)?>-?\d+,-?\d+,-?\d+(?:\.\d+)?$/.test(k)&&v&&Number.isFinite(v.ok)&&Number.isFinite(v.fail))navMemory[k]={ok:Math.max(0,Math.min(30,v.ok)),fail:Math.max(0,Math.min(30,v.fail))};}catch{}
  function navRemember(a,b,ok){if(!a||!b||a.key===b.key)return;const k=a.key+'>'+b.key,v=navMemory[k]||{ok:0,fail:0};delete navMemory[k];navMemory[k]={ok:Math.min(30,v.ok+(ok?1:0)),fail:Math.min(30,v.fail+(ok?0:1))};const keys=Object.keys(navMemory);while(keys.length>NAV_CAP)delete navMemory[keys.shift()];try{localStorage.setItem(NAV_MEMORY,JSON.stringify(navMemory));}catch{}navStats();}
@@ -3146,7 +3190,7 @@ window.addEventListener('resize',()=>{cbApplyLayout();if(!cbEditor.hidden){cbDef
    [-15,15,0],[15,15,0],[-15,-15,0],[15,-15,0],
    [-16,0,0],[16,0,0],[0,-16,0],[0,16,0],
    [-24,22,ROOM_FLOOR],[24,22,ROOM_FLOOR],[-24,-22,ROOM_FLOOR],[24,-22,ROOM_FLOOR],
-   [-25,0,-2.35],[25,0,-2.35]
+   [-25,0,CB_CHAIR_SEAT],[25,0,CB_CHAIR_SEAT]
   ];
   for(const [sx,sz,sy] of samples)pool.push({x:sx,z:sz,y:sy,label:'戦術退避地点'});
   // Include occluded cover spots behind props/walls
@@ -4106,7 +4150,7 @@ const cbPadMove=[0,0];let cbPadJump=false,cbPadIndex=-1,cbPadPrev=[],cbPadNeedsN
 let cbMouseButtons=new Set(),cbActionOwners={fire:null,aim:null},cbPointerPending=false,cbPointerFailure=false,cbLastMode='',cbLastDuel=null;
 const cbVirtualPointer=-73;
 let cbInputSource='touch',cbInputSeen=false;
-// α0.14.47: temporary desktop cursor release, independent of fullscreen.
+// α0.14.48: temporary desktop cursor release, independent of fullscreen.
 const cbAltKeys=new Set();let cbAltResume=false;
 function cbAltHeld(){return cbAltKeys.size>0;}
 function cbAltClear(){cbAltKeys.clear();cbAltResume=false;}
