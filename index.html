@@ -1290,7 +1290,7 @@ function cbGlideRenderCamera(){
   const clearance=cbFlightCameraClearance(center,delta,[...props,...obstacles]);delta.multiplyScalar(clearance);
   if(delta.length()>1.65){
    const c=v.camera??(v.camera=new T.PerspectiveCamera());c.copy(camera,false);c.position.copy(center).add(delta);c.quaternion.copy(q);c.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.12*v.blend));c.fov=camera.fov+st.fov;c.updateProjectionMatrix();c.updateMatrixWorld(true);
-   const body=cbFlightRenderBody(),oldToy=toy.visible;body.position.copy(center);body.quaternion.copy(cbGlideBodyRotation(st.heading,st.pitch,st.bank));if(cbShimmerKing()){const prop=body.getObjectByName('skFlightSwords');const ghost={h:2.0,netPose:{skFlight:cbSK.phase,skBarrier:cbSK.barrier,pitch:0},skSlash:cbSK.slash,skCombo:cbSK.combo};cbSKDisplay(prop,0,true,ghost);prop.position.set(0,-.28,-.28);if(cbSK.phase!=='flight'){body.quaternion.setFromEuler(new T.Euler(0,yaw,0,'YXZ'));}else{const fx=prop.getObjectByName('skBarrier');if(fx?.visible)fx.rotation.x=Math.PI/2;}}body.visible=true;toy.visible=false;
+   const body=cbFlightRenderBody(),oldToy=toy.visible;body.position.copy(center);body.quaternion.copy(cbGlideBodyRotation(st.heading,st.pitch,st.bank));if(cbShimmerKing()){const prop=body.getObjectByName('skFlightSwords');const ghost={h:2.0,skFlightView:true,netPose:{skFlight:cbSK.phase,skBarrier:cbSK.barrier,pitch,yaw},skSlash:cbSK.slash,skCombo:cbSK.combo};cbSKDisplay(prop,0,true,ghost);prop.position.set(0,-.28,-.28);if(cbSK.phase!=='flight')body.quaternion.setFromEuler(new T.Euler(0,yaw,0,'YXZ'));cbSKBarrierVisual(prop,dt,true,ghost,false,cbSK.barrier);}body.visible=true;toy.visible=false;
    try{renderer.render(scene,c);}finally{body.visible=false;toy.visible=oldToy;}return;
   }
  }
@@ -1822,11 +1822,42 @@ function cbSKSword(gold=false){
  const pommel=new T.Mesh(new T.SphereGeometry(.11,12,8),mat);pommel.position.y=-.36;g.add(pommel);
  if(gold){const aura=new T.Mesh(new T.BoxGeometry(.50,1.68,.22),new T.MeshBasicMaterial({color:0xffe878,transparent:true,opacity:.20,depthWrite:false}));aura.position.y=1.0;aura.userData.cosmetic=true;aura.raycast=()=>{};g.add(aura);for(const part of g.children){part.position.x*=.38;part.scale.x*=.38;part.scale.z*=.55;}}return g;
 }
+// Crisp, solid golden crest with independently deployed spatial rings.
 function cbSKModel(){const g=new T.Group();g.userData.shimmerKing=true;for(const side of [-1,1]){const m=cbSKSword();m.name=side<0?'skLeft':'skRight';g.add(m);}const fx=new T.Group();fx.name='skBarrier';fx.visible=false;fx.userData.cosmetic=true;g.add(fx);
- for(const [i,r,w] of [[0,.42,.028],[1,.86,.042],[2,1.34,.054],[3,1.95,.046]]){const m=new T.Mesh(new T.TorusGeometry(r,w,10,72),new T.MeshBasicMaterial({color:0xffe65a,transparent:true,opacity:.9,depthWrite:false}));m.name='skBarrierRing'+i;m.userData.baseRadius=r;m.raycast=()=>{};fx.add(m);}
- const sh=new T.Shape();sh.moveTo(-.58,.66);sh.quadraticCurveTo(-.36,.95,0,1.02);sh.quadraticCurveTo(.36,.95,.58,.66);sh.lineTo(.70,.00);sh.quadraticCurveTo(.44,-.78,0,-1.02);sh.quadraticCurveTo(-.44,-.78,-.70,.00);sh.closePath();
- for(const [i,s,o] of [[0,.72,.28],[1,1.02,.20],[2,1.30,.13]]){const plate=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:0xffef71,side:T.DoubleSide,transparent:true,opacity:o,depthWrite:false}));plate.name='skBarrierPlate'+i;plate.scale.setScalar(s);plate.raycast=()=>{};fx.add(plate);} 
- const iconShape=new T.Shape();iconShape.moveTo(-.22,.25);iconShape.lineTo(0,.20);iconShape.lineTo(.22,.25);iconShape.lineTo(.20,-.05);iconShape.quadraticCurveTo(.13,-.20,0,-.29);iconShape.quadraticCurveTo(-.13,-.20,-.20,-.05);iconShape.closePath();const icon=new T.Mesh(new T.ShapeGeometry(iconShape),new T.MeshBasicMaterial({color:0xffef71,side:T.DoubleSide,transparent:true,opacity:.92,depthWrite:false}));icon.name='skShieldIcon';icon.raycast=()=>{};fx.add(icon);return g;}
+ const mat=(color,extra={})=>new T.MeshBasicMaterial({color,toneMapped:false,...extra});
+ const add=(parent,geo,material)=>{const m=new T.Mesh(geo,material);m.raycast=()=>{};m.userData.cosmetic=true;parent.add(m);return m;};
+ const iconShape=new T.Shape();iconShape.moveTo(-.22,.25);iconShape.quadraticCurveTo(0,.19,.22,.25);iconShape.lineTo(.20,-.055);iconShape.quadraticCurveTo(.16,-.20,0,-.29);iconShape.quadraticCurveTo(-.16,-.20,-.20,-.055);iconShape.closePath();
+ const crest=new T.Group();crest.name='skShieldIcon';fx.add(crest);
+ const backing=add(crest,new T.ExtrudeGeometry(iconShape,{depth:.055,bevelEnabled:true,bevelSize:.014,bevelThickness:.012,bevelSegments:1,steps:1}),mat(0xd68b08));backing.position.z=-.035;
+ const face=add(crest,new T.ShapeGeometry(iconShape),mat(0xffc000,{side:T.DoubleSide}));face.position.z=.034;
+ const reverse=add(crest,new T.ShapeGeometry(iconShape),mat(0xffc000,{side:T.DoubleSide}));reverse.position.z=-.05;
+ const outline=iconShape.getPoints(36).map(v=>new T.Vector3(v.x,v.y,.038));outline.push(outline[0].clone());add(crest,new T.TubeGeometry(new T.CatmullRomCurve3(outline),48,.014,5,false),mat(0xffe77a));
+ for(const [i,r,w] of [[0,.48,.045],[1,1.06,.045],[2,1.68,.075]]){const layer=new T.Group();layer.name='skBarrierRing'+i;layer.userData.layer=i;fx.add(layer);
+  add(layer,new T.TorusGeometry(r,w,8,96),mat(0xffb900));
+  const rim=add(layer,new T.RingGeometry(r-w*.55,r+w*.55,96),mat(0xffee89,{side:T.DoubleSide}));rim.position.z=w*.8;
+  const back=add(layer,new T.RingGeometry(r-w*.55,r+w*.55,96),mat(0xffdf54,{side:T.DoubleSide}));back.position.z=-w*.8;
+  // Narrow secondary edge, not a blurred halo.
+  add(layer,new T.TorusGeometry(r+w*1.35,.009,4,96),mat(0xe99c0b));
+ }
+ return g;}
+function cbSKBarrierVisual(m,dt,remote,o,preview,barrier){const fx=m.getObjectByName('skBarrier');if(!fx)return;fx.visible=barrier>0;if(!fx.visible){fx.userData.follow=null;return;}
+ const elapsed=preview?(performance.now()-exhibitStart)/1000:5-barrier,age=Math.max(0,elapsed),ease=u=>{u=T.MathUtils.clamp(u,0,1);return u*u*(3-2*u);};
+ const isFlight=!!o?.skFlightView,look=new T.Quaternion(),center=new T.Vector3();
+ m.updateWorldMatrix(true,false);const parentQ=m.getWorldQuaternion(new T.Quaternion()),inv=parentQ.clone().invert();
+ if(preview){look.copy(parentQ);center.copy(m.localToWorld(new T.Vector3(0,.48,-.25)));}
+ else if(!remote){camera.updateWorldMatrix(true,false);camera.getWorldQuaternion(look);camera.getWorldPosition(center);}
+ else if(isFlight){look.setFromEuler(new T.Euler(pitch,yaw,0,'YXZ'));center.set(x,y+1.25,z);}
+ else {const g=o?.g||m.parent;g?.updateWorldMatrix(true,false);g?.getWorldPosition(center);center.y+=1.25;look.setFromEuler(new T.Euler(o?.netPose?.pitch||0,o?.netPose?.yaw??g?.rotation.y??0,0,'YXZ'));}
+ // The central crest is locked to the view; ring layers follow with short, bounded lag.
+ fx.position.copy(m.worldToLocal(center.clone()));fx.quaternion.copy(inv).multiply(look);const worldScale=m.getWorldScale(new T.Vector3());fx.scale.set(1/Math.max(.001,worldScale.x),1/Math.max(.001,worldScale.y),1/Math.max(.001,worldScale.z));
+ const quiet=reducedMotion(),delta=dt>0?Math.min(.08,dt):1/60,prev=fx.userData.follow;if(!prev||age<.035)fx.userData.follow=[look.clone(),look.clone(),look.clone()];const follow=fx.userData.follow;
+ const crest=fx.getObjectByName('skShieldIcon'),appear=ease(age/.085);crest.visible=appear>.001;crest.position.set(0,0,-2.10);crest.scale.setScalar(.82*appear);
+ const depths=[2.15,2.48,2.85],scales=[1.00,1.04,1.31],delays=[.045,.12,.19];
+ for(let i=0;i<3;i++){const ring=fx.getObjectByName('skBarrierRing'+i),open=ease((age-delays[i])/(.25+i*.055));ring.visible=open>.001;
+  const f=follow[i];if(quiet||preview)f.copy(look);else{f.slerp(look,1-Math.exp(-delta*[30,20,14][i]));const angle=f.angleTo(look);if(angle>.16)f.slerp(look,1-.16/angle);}
+  const lag=look.clone().invert().multiply(f);ring.quaternion.copy(lag);const depth=T.MathUtils.lerp(2.10,depths[i],open);ring.position.set(0,0,-depth).applyQuaternion(lag);ring.scale.setScalar(Math.max(.001,scales[i]*open));
+ }
+}
 function cbSKDir(yaw,pitch){return new T.Vector3(0,0,-1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'));}
 function cbSKFront(center,angle,p,source){const v=source.clone().sub(center);return v.lengthSq()<.0001||v.normalize().dot(cbSKDir(angle,p))>=.10;}
 function cbSKRemoteProtected(o,source){return cbActivePreset==='shimmer'&&o?.type==='k'&&o.netPose?.skBarrier>0&&cbSKFront(new T.Vector3(o.x,o.g.position.y+1.25,o.z),o.netPose.yaw??o.g.rotation.y,o.netPose.pitch||0,source);}
@@ -1858,7 +1889,8 @@ function cbSKDisplay(m,dt,remote=false,o=null,preview=false){if(!m?.userData.shi
    const spin=time*14+(side<0?0:Math.PI);q.position.set(0,.08,-.24);q.rotation.set(0,0,Math.PI/2);q.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),spin));q.userData.skPose=null;
   }else if(phase){q.position.set(side*.18,.40,-.04);q.rotation.set(Math.PI-.28,side*.08,side*.14);q.userData.skPose=null;}
   else{const target=cbSKPoseAt(side,remote,progress,combo,holding,guarding),prev=q.userData.skPose;const blend=slash<=0?16:progress<.24?28:progress<.60?65:24;const a=prev&&!preview?prev.map((v,i)=>T.MathUtils.lerp(v,target[i],1-Math.exp(-Math.max(0,dt)*blend))):target;q.userData.skPose=a;cbSKApplyPose(q,a);} }
- const fx=m.getObjectByName('skBarrier');fx.visible=barrier>0;if(fx.visible){fx.position.set(0,remote?.28:1.02,remote?-1.05:-.88);fx.rotation.set(remote?(o?.netPose?.pitch||0):0,0,0);fx.scale.setScalar(remote?1.16:1.28);const open=T.MathUtils.clamp((5-barrier)/.34,0,1),burst=preview?0:(remote?0:(cbSK.barrierBurst||0)),layers=[.20,.58,1.00,1.48];fx.children.forEach((q,i)=>{if(q.name==='skShieldIcon'){q.position.set(0,0,-.10-.52*open);q.scale.setScalar((.30+1.14*open)*(1+.08*Math.sin(time*6)+burst*.22));q.material.opacity=.52+.42*open;return;}if(q.name?.startsWith('skBarrierRing')){const idx=Number(q.name.slice(-1))||0,u=(time*1.7+idx*.25)%1;const emerge=T.MathUtils.clamp((open*1.28-idx*.17),0,1);q.position.set(0,0,.06-layers[idx]*emerge);q.scale.setScalar((.22+1.05*emerge)*(1+burst*.18));q.material.opacity=(.30+.70*emerge)*(.92-u*.22);return;}if(q.name?.startsWith('skBarrierPlate')){const idx=Number(q.name.slice(-1))||0;const emerge=T.MathUtils.clamp((open*1.28-idx*.23),0,1),pulse=1.0+.10*Math.sin(time*5.6+idx*.8);q.position.set(0,0,-.04-(.62+idx*.44)*emerge);q.scale.setScalar((.18+1.12*emerge)*pulse*(1+burst*.20));q.material.opacity=(.12+.38*emerge)*(idx===0?1:idx===1?.94:.84);}});}}
+ cbSKBarrierVisual(m,dt,remote,o,preview,barrier);}
+
 function cbSKSlashFX(p,angle,pitch,combo){const g=new T.Group();g.position.copy(p);g.rotation.set(pitch,angle,0,'YXZ');for(const side of [-1,1]){const pts=[];for(let j=0;j<=24;j++){const u=j/24,a=side*(1.20-2.40*u);pts.push(new T.Vector3(Math.sin(a)*2.65,.26*side*Math.sin(a),-Math.cos(a)*2.65));}const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,.06,6,false),new T.MeshBasicMaterial({color:side<0?0xfff7da:0xffda61,transparent:true,opacity:.9,depthWrite:false}));m.userData.cosmetic=true;g.add(m);}effect(g,.32,e=>{g.scale.setScalar(.75+.35*(1-e.d/e.total));g.children.forEach(m=>m.material.opacity=e.d/e.total);});}
 function cbSKResidue(point,dir){const m=cbSKSword(true);m.scale.setScalar(.72);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);m.position.copy(point).addScaledVector(dir,-.65);m.userData.cosmetic=true;effect(m,.75,e=>{m.scale.setScalar(.72*Math.min(1,e.d*5));});}
 function cbSKBarrierBurst(){const origin=new T.Vector3(x,y+1.25,z),forward=cbSKDir(yaw,pitch);cbSK.barrierBurst=.28;const pushCover=(o,power=1)=>{if(!o||o===duel?.target)return;const c=o.g.position.clone().add(new T.Vector3(0,o.h*.45,0)),d=c.clone().sub(origin);if(d.lengthSq()<.001)d.copy(forward);if(d.dot(forward)<-.35)return;d.normalize();bumpCover(o,d.x*7.2*power,d.z*7.2*power);o.fallV=Math.max(o.fallV||0,1.6+.8*power);};for(const o of obstacles){if(o===duel?.target)continue;const c=o.g.position.clone().add(new T.Vector3(0,o.h*.45,0)),dist=origin.distanceTo(c);if(dist<6.1&&cbSKFront(origin,yaw,pitch,c))pushCover(o,Math.max(.55,1-dist/6.1));}
