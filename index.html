@@ -3394,7 +3394,7 @@ const practicePieceButtons=new Map();for(const k of ['p','n','b','r','q','k']){c
 const practicePresetToggle=document.createElement('button');practicePresetToggle.type='button';practicePresetToggle.id='practicePresetToggle';picker.append(practicePresetToggle);
 function toggleLocalPreset(){if(room||duel||active||pending||busy)return;cbLocalPreset=cbLocalPreset==='default'?'shimmer':'default';cbActivePreset=cbLocalPreset;rebuild();equipment();syncPracticePicker();}
 practicePresetToggle.onclick=toggleLocalPreset;
-document.querySelector('#boardpanel .boardhead').insertBefore(picker,$('boardfull'));
+document.querySelector('#boardpanel .boardhead').insertBefore(picker,cbBoardControls);
 function syncPracticePicker(){picker.hidden=!!room;const shimmer=cbLocalPreset==='shimmer';const label=shimmer?'Shimmer':'Default',next=shimmer?'Default':'Shimmer';picker.dataset.preset=cbLocalPreset;$('boardpanel').dataset.piecePreset=room?cbActivePreset:cbLocalPreset;practicePresetToggle.setAttribute('aria-pressed',String(shimmer));practicePresetToggle.setAttribute('aria-label','駒セット: '+label+'。'+next+' に切り替え');practicePresetToggle.title=label+' → '+next;practicePresetToggle.disabled=!!room||!!duel||active||!!pending||!!busy;for(const [k,b] of practicePieceButtons){const selected=localPracticePiece===k;b.classList.toggle('chosen',selected);b.setAttribute('aria-pressed',String(selected));}}
 const practiceNavOriginal=syncLocalNavigation;syncLocalNavigation=function(){practiceNavOriginal();syncPracticePicker();};
 const archivePracticeModes=document.createElement('div');archivePracticeModes.id='archivePracticeModes';archivePracticeModes.hidden=true;practiceBtn.after(archivePracticeModes);practiceBtn.setAttribute('aria-expanded','false');
