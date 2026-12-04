@@ -1794,6 +1794,25 @@ function cbQAnchor(){const a=cbQ.anchor;if(!a)return null;if(a.mesh&&a.mesh.pare
 function cbSKNormalizeLook(){if(Math.cos(pitch)<0)yaw+=Math.PI;pitch=T.MathUtils.clamp(Math.asin(Math.sin(pitch)),-1.45,1.45);}
 function cbSKReset(){cbSK.flight=cbSK.hop=cbSK.barrier=cbSK.slash=cbSK.combo=0;cbSK.phase='';cbSK.wideField=false;cbSK.barrierBurst=0;cbSK.lastSlash=-Infinity;cbSK.chainReady=false;cbSK.pendingStrike=false;}
 function cbSKSword(gold=false){
+ if(!gold){
+  const g=new T.Group(),silver=cbShimmerMaterial(true),edge=cbShimmerMaterial(true),gripMat=cbShimmerMaterial(true),inlay=cbShimmerMaterial(true);
+  silver.color.setHex(0xcfd4db);edge.color.setHex(0xe8edf3);gripMat.color.setHex(0x9aa2ad);inlay.color.setHex(0x838d9a);
+  const sh=new T.Shape();sh.moveTo(-.19,.22);sh.lineTo(-.215,.95);sh.lineTo(-.175,1.42);sh.lineTo(-.10,1.78);sh.lineTo(0,2.08);sh.lineTo(.10,1.78);sh.lineTo(.175,1.42);sh.lineTo(.215,.95);sh.lineTo(.19,.22);sh.closePath();
+  const blade=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.14,bevelEnabled:true,bevelSize:.035,bevelThickness:.035,bevelSegments:2,steps:1}),[silver,edge]);blade.position.z=-.07;g.add(blade);
+  // Decorative face accents on both sides, rather than a floating line.
+  for(const face of [-1,1]){
+   const detail=new T.Shape();detail.moveTo(-.048,.32);detail.lineTo(-.059,1.32);detail.lineTo(0,1.83);detail.lineTo(.059,1.32);detail.lineTo(.048,.32);detail.closePath();
+   const accent=new T.Mesh(new T.ShapeGeometry(detail),inlay);accent.position.z=face*.072;if(face<0)accent.rotation.y=Math.PI;g.add(accent);
+   const crest=new T.Shape();crest.moveTo(-.013,.36);crest.lineTo(-.019,1.31);crest.lineTo(0,1.68);crest.lineTo(.019,1.31);crest.lineTo(.013,.36);crest.closePath();
+   const line=new T.Mesh(new T.ShapeGeometry(crest),edge);line.position.z=face*.075;if(face<0)line.rotation.y=Math.PI;g.add(line);
+  }
+  const handle=new T.Mesh(new T.CylinderGeometry(.078,.088,.44,16),gripMat);handle.position.y=-.10;g.add(handle);
+  for(const yy of [-.29,.085]){const collar=new T.Mesh(new T.CylinderGeometry(.105,.105,.065,16),silver);collar.position.y=yy;g.add(collar);}
+  const guard=new T.Mesh(new T.BoxGeometry(.57,.13,.22),silver);guard.position.y=.18;g.add(guard);
+  for(const side of [-1,1]){const wing=new T.Mesh(new T.BoxGeometry(.17,.11,.19),edge);wing.position.set(side*.25,.16,0);wing.rotation.z=-side*.34;g.add(wing);}
+  const pommel=new T.Mesh(new T.SphereGeometry(.105,16,10),silver);pommel.position.y=-.36;pommel.scale.set(1,.72,1);g.add(pommel);
+  return g;
+ }
  const g=new T.Group(),mat=gold?new T.MeshBasicMaterial({color:0xffea78}):cbShimmerMaterial(true);if(!gold)mat.color.setHex(0xcfd4db);
  const sh=new T.Shape();sh.moveTo(-.19,.18);sh.lineTo(-.21,.95);sh.lineTo(-.17,1.30);sh.lineTo(-.10,1.64);sh.lineTo(0,1.84);sh.lineTo(.10,1.64);sh.lineTo(.17,1.30);sh.lineTo(.21,.95);sh.lineTo(.19,.18);sh.closePath();
  const blade=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.11,bevelEnabled:true,bevelSize:.038,bevelThickness:.038,bevelSegments:2,steps:1}),mat);blade.position.z=-.055;g.add(blade);
