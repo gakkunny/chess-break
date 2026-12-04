@@ -2025,10 +2025,10 @@ function cbQStroke(end,duration,pink=false){const start=performance.now();cbQ.st
 const CB_Q_MIND_LENGTH=Math.abs(boardWorldZ(1)-boardWorldZ(0));
 function cbQMindTetherCorrection(distance,length){return Math.max(0,distance-length);}
 function cbQMindPoint(o=grabbed){if(!o?.g)return null;o.g.updateWorldMatrix(true,false);return o.g.localToWorld(cbQ.mindAttach?.clone()||new T.Vector3(0,o.h*.45/Math.max(.01,o.g.scale.y),0));}
-function cbQMindCharge(t){const u=T.MathUtils.clamp((t-.32)/2.5,0,1);return u*u*u*(u*(u*6-15)+10);}
-function cbQMindSpinSpeed(c){return .18+42.02*Math.pow(c,1.65);}
-function cbQMindLift(c){return T.MathUtils.smoothstep(c,.012,.80);}
-function cbQMindStart(){if(!grabbed||cbQ.spin||!active||hp<=0||guard||duel?.terminalAt)return;const body=cbQMindBody(grabbed),hand=cbQMindPivot(false),r=body.center.clone().sub(hand),right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),f=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));cbQ.spin={held:0,wind:0,phase:Math.atan2(r.dot(f),r.dot(right)),charge:0,hit:new Map()};cbQ.press=true;}
+function cbQMindCharge(t){const u=T.MathUtils.clamp((t-.22)/2.0,0,1);return u*u*(3-2*u);}
+function cbQMindSpinSpeed(c){return .65+41.55*Math.pow(c,1.35);}
+function cbQMindLift(c){return T.MathUtils.smoothstep(c,.035,.72);}
+function cbQMindStart(){if(!grabbed||cbQ.spin||!active||hp<=0||guard||duel?.terminalAt)return;const body=cbQMindBody(grabbed),hand=cbQMindPivot(false),r=body.center.clone().sub(hand),right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),f=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));cbQ.spin={held:0,phase:Math.atan2(r.dot(f),r.dot(right)),charge:0,hit:new Map()};cbQ.press=true;}
 function cbQMindCancel(drop=false){cbQ.spin=null;cbQ.press=true;if(drop&&grabbed){const o=grabbed;grabbed=null;cbQ.mindAttach=null;cbQ.mindBody=null;cbQ.armed=0;standQueenProp(o);removeQueenAura(o);if(o.shimmer)cbQCloneFinish(o);setSkillCooldown(1,9);say('駒をその場に放す');}else if(grabbed)say('回転解除 · 保持中');}
 function cbQMindClang(){tone(980,.07);tone(1420,.045);cbQMindCancel(false);}
 function cbQMindGround(o,px,pz,from){return Math.max(ROOM_FLOOR,looseSupport(px,pz,Math.max(from,y+o.h+1),ROOM_FLOOR,o.radius??.62));}
@@ -2042,9 +2042,29 @@ function cbQMindPivot(spinning){const right=new T.Vector3(Math.cos(yaw),0,-Math.
 function cbQMindPose(o,body,center,rot){o.g.quaternion.copy(rot);cbQMindSet(o,center.clone().sub(body.offset.clone().applyQuaternion(rot)));body.center.copy(center);body.rot.copy(rot);}
 function cbQMindExtent(o,rot){const axis=new T.Vector3(0,1,0).applyQuaternion(rot);return Math.abs(axis.y)*o.h*.5+(o.radius??.62)*Math.sqrt(Math.max(0,1-axis.y*axis.y));}
 function cbQMindSolid(o,center,rot,allowFloor=false){const axis=new T.Vector3(0,1,0).applyQuaternion(rot),r=o.radius??.62;for(const u of [-.36,0,.36]){const p=center.clone().addScaledVector(axis,o.h*u);if(Math.abs(p.x)>ARENA-r||Math.abs(p.z)>ARENA-r||p.y+r>ROOM_CEILING||(!allowFloor&&p.y-r<ROOM_FLOOR-.04))return true;if(props.some(w=>p.y+r>(w.base??0)+.025&&p.y-r<w.h-.035&&propDistance(w,p.x,p.z)<r)||trainContact(p.x,p.y-r,p.z,r,r*2))return true;}return false;}
+// Shimmer held orbit only: shallow contact with a low support may ride over its top.
+function cbQMindOrbitClear(o,center,rot,allowFloor){
+ if(!cbQMindSolid(o,center,rot,allowFloor))return true;
+ const axis=new T.Vector3(0,1,0).applyQuaternion(rot),r=o.radius??.62;
+ let lift=0;
+ for(const u of [-.36,0,.36]){
+  const p=center.clone().addScaledVector(axis,o.h*u);
+  if(Math.abs(p.x)>ARENA-r||Math.abs(p.z)>ARENA-r||p.y+r>ROOM_CEILING||(!allowFloor&&p.y-r<ROOM_FLOOR-.04)||trainContact(p.x,p.y-r,p.z,r,r*2))return false;
+  for(const w of props){
+   if(!(p.y+r>(w.base??0)+.025&&p.y-r<w.h-.035&&propDistance(w,p.x,p.z)<r))continue;
+   const shallowSupport=!w.roomWall&&!w.roof&&!w.rookTile&&!w.wallKey&&(w.m===table||w.m===boardBase||w.h-(w.base??0)<=.75);
+   if(!shallowSupport||p.y<w.h-.18)return false;
+   lift=Math.max(lift,w.h-(p.y-r)+.04);
+  }
+ }
+ if(lift<=0||lift>.78)return false;
+ const raised=center.clone();raised.y+=lift;
+ if(cbQMindSolid(o,raised,rot,allowFloor))return false;
+ center.copy(raised);return true;
+}
 function cbQMindFrame(dt){const o=grabbed;if(!o?.g?.visible||!active||hp<=0||duel?.terminalAt){cbQ.spin=null;cbQ.mindBody=null;return;}const body=cbQMindBody(o),f=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),self=new T.Vector3(x,y,z),spin=cbQ.spin,steps=Math.max(1,Math.ceil(dt*(spin?240:120))),h=dt/steps;if(h<=0)return;
- if(spin){spin.held+=dt;spin.wind=Math.min(spin.held,(spin.wind||0)+dt);spin.charge=cbQMindCharge(spin.wind);}
- if(!spin||spin.held<=.32){const hand=cbQMindPivot(false);for(let j=0;j<steps;j++){
+ if(spin){spin.held+=dt;spin.charge=cbQMindCharge(spin.held);}
+ if(!spin||spin.held<=.22){const hand=cbQMindPivot(false);for(let j=0;j<steps;j++){
   const point=body.center.clone().add(body.attach.clone().applyQuaternion(body.rot)),toward=hand.clone().sub(point),len=toward.length(),excess=cbQMindTetherCorrection(len,CB_Q_MIND_LENGTH);
   body.velocity.y-=15*h;
   // Slack never pushes the piece; only a taut tether applies a pulling force.
@@ -2066,21 +2086,9 @@ function cbQMindFrame(dt){const o=grabbed;if(!o?.g?.visible||!active||hp<=0||due
  }if(spin){const r=body.center.clone().add(body.attach.clone().applyQuaternion(body.rot)).sub(hand);spin.phase=Math.atan2(r.dot(f),r.dot(right));}return;}
 
  const c=spin.charge,hand=cbQMindPivot(true),attachLen=body.attach.length(),radius=CB_Q_MIND_LENGTH,omega=cbQMindSpinSpeed(c),lift=cbQMindLift(c);
- for(let j=0;j<steps;j++){const a=spin.phase+omega*h,radial=right.clone().multiplyScalar(Math.cos(a)).addScaledVector(f,Math.sin(a)),rise=T.MathUtils.smoothstep(spin.wind,.32,1.25),sag=(1-lift)*1.45,desired=hand.clone().add(radial.clone().multiplyScalar(radius).add(new T.Vector3(0,.16*lift*Math.cos(a)-sag,0)).setLength(radius));const outward=desired.clone().sub(hand).normalize();let targetRot=body.rot.clone();if(attachLen>.025){const source=body.attach.clone().normalize(),current=source.clone().applyQuaternion(body.rot),toward=outward.clone().negate();const align=new T.Quaternion().setFromUnitVectors(current,toward);targetRot=align.multiply(body.rot.clone());}else targetRot.setFromUnitVectors(new T.Vector3(0,1,0),outward);const rot=body.rot.clone().slerp(targetRot,1-Math.exp(-h*(5+15*c)*rise));const goal=desired.sub(body.attach.clone().applyQuaternion(rot));const want=goal.clone().sub(body.center),blend=1-Math.exp(-h*(9+18*c));const next=body.center.clone().addScaledVector(want,blend*rise);const extent=cbQMindExtent(o,rot),floor=looseSupport(next.x,next.z,body.center.y-cbQMindExtent(o,body.rot),next.y-extent,o.radius??.62);next.y=Math.max(next.y,floor+extent,T.MathUtils.lerp(floor+extent,y+extent+.12,lift));if(Math.hypot(next.x-x,next.z-z)<1.05&&rise>.05){next.x=x+radial.x*1.05;next.z=z+radial.z*1.05;}if(cbQMindSolid(o,next,rot,lift<.95)){
-  // A low orbit can touch the support surface while winding up. Continue lifting, without clipping through scenery.
-  const raised=body.center.clone();raised.y+=Math.min(h*7.5,Math.max(0,hand.y+extent+.18-raised.y));
-  if(raised.y>body.center.y+1e-5&&!cbQMindSolid(o,raised,body.rot,true)){body.velocity.copy(raised).sub(body.center).divideScalar(h);cbQMindPose(o,body,raised,body.rot);}
-  else body.velocity.set(0,0,0);
-  if(!spin.lastClang||spin.held-spin.lastClang>.35){spin.lastClang=spin.held;tone(980,.04);}
-  spin.wind=Math.max(.32,spin.wind-h);continue;
- }
- spin.blockedStep=false;const contact=next.clone().sub(new T.Vector3(0,extent,0));for(const q of obstacles){if(q===o||q===duel?.remoteGrab||!q.g.visible)continue;const reach=(o.radius??.62)+(q.radius??.62)+Math.abs(new T.Vector3(0,1,0).applyQuaternion(rot).y-1)*o.h*.32;if(Math.hypot(next.x-q.x,next.z-q.z)>=reach||contact.y>=q.g.position.y+(q.fallen?.72:q.h)||next.y+extent<=q.g.position.y)continue;if(c<.52){
-   // During spin-up, let the toy rise clear of nearby pieces instead of dropping the spin state.
-   const raised=body.center.clone();raised.y+=h*5.5;
-   if(!cbQMindSolid(o,raised,body.rot,true)){body.velocity.copy(raised).sub(body.center).divideScalar(h);cbQMindPose(o,body,raised,body.rot);}
-   spin.blockedStep=true;break;
-  }const prev=spin.hit.get(q)||-10;if(spin.held-prev<.42)continue;spin.hit.set(q,spin.held);const dir=q.g.position.clone().sub(self);dir.y=0;if(dir.lengthSq()<.001)dir.copy(f);dir.normalize();cbQMindNudge(q,dir,9+6*c);}
- if(spin.blockedStep){spin.wind=Math.max(.32,spin.wind-h);continue;}spin.phase=a;body.velocity.copy(next).sub(body.center).divideScalar(h);cbQMindPose(o,body,next,rot);
+ for(let j=0;j<steps;j++){spin.phase+=omega*h;const a=spin.phase,radial=right.clone().multiplyScalar(Math.cos(a)).addScaledVector(f,Math.sin(a)),rise=T.MathUtils.smoothstep(spin.held,.22,.88),sag=(1-lift)*1.45,desired=hand.clone().add(radial.clone().multiplyScalar(radius).add(new T.Vector3(0,.16*lift*Math.cos(a)-sag,0)).setLength(radius));const outward=desired.clone().sub(hand).normalize();let targetRot=body.rot.clone();if(attachLen>.025){const source=body.attach.clone().normalize(),current=source.clone().applyQuaternion(body.rot),toward=outward.clone().negate();const align=new T.Quaternion().setFromUnitVectors(current,toward);targetRot=align.multiply(body.rot.clone());}else targetRot.setFromUnitVectors(new T.Vector3(0,1,0),outward);const rot=body.rot.clone().slerp(targetRot,1-Math.exp(-h*(5+15*c)*rise));const goal=desired.sub(body.attach.clone().applyQuaternion(rot));const want=goal.clone().sub(body.center),blend=1-Math.exp(-h*(9+18*c));const next=body.center.clone().addScaledVector(want,blend*rise);const extent=cbQMindExtent(o,rot),floor=looseSupport(next.x,next.z,body.center.y-cbQMindExtent(o,body.rot),next.y-extent,o.radius??.62);next.y=Math.max(next.y,floor+extent,T.MathUtils.lerp(floor+extent,y+extent+.12,lift));if(Math.hypot(next.x-x,next.z-z)<1.05&&rise>.05){next.x=x+radial.x*1.05;next.z=z+radial.z*1.05;}if(!cbQMindOrbitClear(o,next,rot,lift<.95)){cbQMindClang();return;}
+ const contact=next.clone().sub(new T.Vector3(0,extent,0));for(const q of obstacles){if(q===o||q===duel?.remoteGrab||!q.g.visible)continue;const reach=(o.radius??.62)+(q.radius??.62)+Math.abs(new T.Vector3(0,1,0).applyQuaternion(rot).y-1)*o.h*.32;if(Math.hypot(next.x-q.x,next.z-q.z)>=reach||contact.y>=q.g.position.y+(q.fallen?.72:q.h)||next.y+extent<=q.g.position.y)continue;if(c<.52){cbQMindClang();return;}const prev=spin.hit.get(q)||-10;if(spin.held-prev<.42)continue;spin.hit.set(q,spin.held);const dir=q.g.position.clone().sub(self);dir.y=0;if(dir.lengthSq()<.001)dir.copy(f);dir.normalize();cbQMindNudge(q,dir,9+6*c);}
+ body.velocity.copy(next).sub(body.center).divideScalar(h);cbQMindPose(o,body,next,rot);
  }
 }
 function cbQMindRelease(){if(!cbQ.spin||!grabbed)return;const o=grabbed,c=cbQ.spin.charge||0,body=cbQMindBody(o),center=body.center.clone();cbQ.spin=null;grabbed=null;cbQ.mindAttach=null;cbQ.mindBody=null;cbQ.armed=0;cbQ.throwPose=performance.now();camera.updateMatrixWorld(true);const {a,b}=arcadeRay(0,0,CB_Q_MAX),dir=b.clone().sub(a).normalize();const oldPos=o.g.position.clone(),oldRot=o.g.quaternion.clone();queenMagicBegin(o,dir.x,dir.y,dir.z,true);o.g.position.copy(oldPos);o.g.quaternion.copy(oldRot);o.x=oldPos.x;o.z=oldPos.z;if(c>.35){const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir);o.g.quaternion.copy(rot);cbQMindSet(o,center.sub(new T.Vector3(0,o.h*.5,0).applyQuaternion(rot)));}Object.assign(o.queenToy,{ribbon:true,charge:c,left:1.65});if(o.shimmer&&cbQ.cloneControl?.a===o)cbQ.cloneControl.mode='throw';if(Number.isInteger(o.square))logExtra('queenToyRelease',{s:o.square,pos:o.g.position.toArray(),dx:dir.x,dy:dir.y,dz:dir.z,ribbon:true,charge:c});fireCD=.35;setSkillCooldown(1,9);say(c>.8?'高速解放':'念動解放');}
