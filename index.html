@@ -6723,4 +6723,58 @@ function cb25ArcadeScore(kind,aim,base,relativeY,critY,distance){const critical=
 // On rejoin, an acknowledged request still blocks local inputs until the host applies it.
 const cb25ControlOld=cb4CanControl;cb4CanControl=function(c){return cb25ControlOld(c)&&!(cb4Data?.duelForfeits?.[c?.id]?.['p'+cb4Side]);};
 
+/* v26 — 3/4-seat room contract and the shared two-seat combat specification.
+   Default/Shimmer, the title page, and the existing two-seat loop remain untouched. */
+const CB26_VERSION='α0.15.0';
+document.title='CHESS BREAK '+CB26_VERSION;
+document.documentElement.dataset.chessBreakVersion='v26';
+const cb26Modes=[
+ {players:4,variant:'ffa',label:'4 PLAYERS · FREE FOR ALL'},
+ {players:4,variant:'teams',label:'4 PLAYERS · TEAM BATTLE 2v2'},
+ {players:3,variant:'ffa',label:'3 PLAYERS · FREE FOR ALL'},
+ {players:3,variant:'teams',label:'3 PLAYERS · TEAM BATTLE 1v2'}
+];
+let cb26ModeIndex=0;
+function cb26Mode(){return cb26Modes[cb26ModeIndex]||cb26Modes[0];}
+function cb26Seats(value){const n=Number(value?.players??value?.settings?.players);return n===3?3:4;}
+function cb26SyncMode(){const m=cb26Mode();cb4Variant=m.variant;if(typeof cb4VariantText!=='undefined')cb4VariantText.textContent=m.label;}
+cb4ChooseVariant=function(){cb26ModeIndex=(cb26ModeIndex+1)%cb26Modes.length;cb26SyncMode();};
+cb26SyncMode();
+
+// One source of truth for the numerical part of a fighter.  The 4-seat
+// renderer keeps its own serializable state, but no longer carries divergent
+// HP, movement, cooldown, damage, height, radius or critical-height values.
+function cb26PieceSpec(kind){const p=profiles[kind],g=PIECE_SPECS[kind];return {kind,hp:p[1],move:p[2],skill1:p[3],skill2:p[4],attackDelay:p[5],attack:p[6],height:g.h,radius:g.r,critical:g.crit};}
+for(const kind of Object.keys(profiles)){const s=cb26PieceSpec(kind);Object.assign(cb4CombatStats[kind],{hp:s.hp,speed:6*s.move,delay:s.attackDelay,power:s.attack});}
+window.cb26SharedDuelSpec=Object.freeze({version:CB26_VERSION,piece:cb26PieceSpec,gravity:()=>cbVGravity(),score:(kind,aim,base,relativeY,distance)=>{const s=cb26PieceSpec(kind);return cb25ArcadeScore(kind,aim,base,relativeY,s.height*s.critical,distance);}});
+
+// Keep local quick tests four-seat (their 2/3/4 participant controls already
+// select participants).  Online rooms can explicitly be three or four seats.
+const cb26InitialV25=cb4Initial;
+cb4Initial=function(){const s=cb26InitialV25(),players=cb4Local?4:cb26Seats(cb4Data);s.players=players;if(!cb4Local)s.variant=cb4Data?.settings?.variant==='teams'?'teams':'ffa';if(players===3){for(const [square,piece] of Object.entries(s.board))if(piece.side===3)delete s.board[square];s.alive[3]=false;s.acted[3]=true;s.points[3]=0;}return s;};
+
+// Host creation persists the participant count; joining never allocates the
+// fourth seat in a three-seat room.
+const cb26OnlineV25=cb4Online;
+cb4Online=async function(host,raw){await connect();const code=cb11FourCode(raw),key=await roomPathKey(code),r=F.ref(db,'fourRooms/'+key);if(host){const m=cb26Mode();await F.set(r,{schema:3,seats:{0:uid},host:uid,settings:{map:cbVMaps[cbVHostMap][0],preset:cbRoomPresetIndex?'shimmer':'default',variant:m.variant,players:m.players}});return cb26OnlineV25(false,raw);}const snap=await F.get(r),v=snap.val();if(v?.schema===3&&!Object.values(v.seats||{}).includes(uid)){let joined=false;for(let i=0;i<cb26Seats(v);i++){if(v.seats?.[i])continue;try{await F.set(F.child(r,'seats/'+i),uid);joined=true;break;}catch(e){const current=(await F.get(F.child(r,'seats/'+i))).val();if(current===uid){joined=true;break;}if(!current)throw e;}}if(!joined)throw Error('このルームは満員、開始済み、または参加権限がありません。');}return cb26OnlineV25(false,raw);};
+
+// The former presence handler deliberately waited for all four seats.  Add
+// the 3-seat start condition while retaining its four-seat lease and host
+// handoff behaviour.
+const cb26PresenceV25=cb4PresenceMaintain;
+cb4PresenceMaintain=function(){cb26PresenceV25();const v=cb4Data,players=cb26Seats(v),now=cb4Clock(),sides=Array.from({length:players},(_,i)=>i);if(v?.host===uid&&!v.game&&!cb4InitBusy&&sides.every(i=>v.seats?.[i]&&v.ready?.[i]&&cb4IsOnline(v,i,now))){cb4InitBusy=true;F.runTransaction(F.child(cb4Room,'game'),g=>g?undefined:{...cb4Initial(),players,variant:v.settings?.variant==='teams'?'teams':'ffa'},{applyLocally:false}).catch(e=>{cb4Message=e.message;}).finally(()=>{cb4InitBusy=false;});}};
+
+// Attach every battle to the canonical two-seat profile.  This keeps the
+// existing 4-seat networking and presentation adapter deterministic while
+// sharing the live piece numbers, gravity source, scoring and sound bank.
+const cb26BattleV25=cb4BattleNew;
+cb4BattleNew=function(s,map,preset,now){const b=cb26BattleV25(s,map,preset,now);if(!b)return b;b.players=cb26Seats(s);b.duelContract='two-seat-spec-v26';b.gravity=cbVGravity();for(const f of Object.values(b.fighters||{}))f.sharedSpec=cb26PieceSpec(f.k);return b;};
+
+// Do not render a phantom fourth participant in a three-seat room or result.
+const cb26PaintV25=cb4Paint;
+cb4Paint=function(){cb26PaintV25();if(cb4Panel.hidden||cb4Local||cb26Seats(cb4Data)!==3)return;const seats=[...cb4Panel.querySelectorAll('.cb4Seat')];if(seats[3])seats[3].hidden=true;for(const el of cb4Panel.querySelectorAll('p'))if(el.textContent?.includes('4席'))el.textContent=el.textContent.replace('4席','3席');};
+const cb26RankRowsV25=cb4RankRows;
+cb4RankRows=function(s){const rows=cb26RankRowsV25(s).filter(r=>r.side<cb26Seats(s));return rows.map((r,i)=>({...r,rank:i+1}));};
+window.cb26FourAudit=()=>({version:CB26_VERSION,roomSeats:cb26Seats(cb4Data),ruleset:'two-seat-spec-v26',fourSeatRenderer:'serializable adapter'});
+
 </script></html>
