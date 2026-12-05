@@ -5491,7 +5491,7 @@ function cb4Button(label,parent,fn,disabled=false){const e=cb4El('button',label,
 function cb4EnterView(){active=false;duel=null;hideOverlay();$('start').style.display='none';$('boardpanel').style.display='none';cbVWait.hidden=true;cb4Panel.hidden=false;roomEntry.hidden=true;cb4Paint();}
 function cb4Exit(){cb4Unsub?.();cb4Unsub=null;const r=cb4Room,side=cb4Side,game=cb4State,lastSeat=Object.values(cb4Data?.seats||{}).filter(Boolean).length===1;cb4PresenceStop();cb4Room=null;cb4State=null;cb4Data=null;cb4Local=false;cb4Selected=-1;cb4Panel.hidden=true;$('start').style.display='grid';if(r&&side>=0&&!game){Promise.resolve().then(async()=>{if(lastSeat){await F.remove(r);}else{await F.remove(F.child(r,'ready/'+side));await F.remove(F.child(r,'assists/'+side));await F.remove(F.child(r,'seats/'+side));}try{localStorage.removeItem('cb4Resume');}catch{}}).catch(()=>{});}}
 function cb4TestStart(){cb4Local=true;cb4State=cb4Initial();cb4Side=0;cb4Message='';cb4Selected=-1;cb4EnterView();}
-async function cb4Online(host,raw){await connect();const code=cb11FourCode(raw);const key=await roomPathKey(code),r=F.ref(db,'fourRooms/'+key);if(host){await F.set(r,{schema:3,seats:{0:uid},host:uid,settings:{map:cbVMaps[cbVHostMap][0],preset:cbRoomPresetIndex?'shimmer':'default',variant:cb4Variant}});}else{const seats=(await F.get(F.child(r,'seats'))).val()||{};if(!Object.values(seats).some(Boolean))throw Error('4人ルームが見つかりません。合言葉を確認してください。');if(!Object.values(seats).includes(uid)){let joined=false;for(let i=0;i<4;i++){if(seats[i])continue;try{await F.set(F.child(r,'seats/'+i),uid);joined=true;break;}catch(e){const current=(await F.get(F.child(r,'seats/'+i))).val();if(current===uid){joined=true;break;}if(!current)throw Error('参加できません。ルームが開始済みかFirebaseの参加権限がありません。 ('+(e.code||e.message)+')');}}if(!joined)throw Error('満員、開始済み、または存在しないルームです。');}}const v=(await F.get(r)).val();if(!v||v.schema!==3)throw Error('v5以降の4人ルームを作成してください。');cb4Room=r;cb4Code=code;cb4Local=false;cb4Data=v;cb4Side=[0,1,2,3].find(i=>v.seats[i]===uid);if(cb4Side===undefined)throw Error('参加席がありません。');cb4State=cb4Clean(v.game);cb4Selected=-1;cb4Message='';try{localStorage.setItem('cb4Resume',code);}catch{}cb4EnterView();cb4PresenceStart();cb4Unsub=F.onValue(r,s=>{if(cb4Room!==r)return;const v=s.val();if(!v||v.seats?.[cb4Side]!==uid){cb4Room=null;cb12ExitFour();return;}const old=cb4State,oldData=cb4Data;cb4Data=v;cb4State=cb4Clean(v.game);cb4PresenceMaintain();if(cb14RoomPaintNeeded(old,oldData,cb4State,v))cb4Paint();else cb14RemoteChoicePaint();},e=>{cb4Message='通信エラー: '+e.message;cb4Paint();});}
+async function cb4Online(host,raw){await connect();const code=cb11FourCode(raw);const key=await roomPathKey(code),r=F.ref(db,'fourRooms/'+key);if(host){await F.set(r,{schema:3,seats:{0:uid},host:uid,settings:{map:cbVMaps[cbVHostMap][0],preset:cbRoomPresetIndex?'shimmer':'default',variant:cb4Variant}});}else{const seats=(await F.get(F.child(r,'seats'))).val()||{};if(!Object.values(seats).some(Boolean))throw Error('4人ルームが見つかりません。合言葉を確認してください。');if(!Object.values(seats).includes(uid)){let joined=false;for(let i=0;i<4;i++){if(seats[i])continue;try{await F.set(F.child(r,'seats/'+i),uid);joined=true;break;}catch(e){const current=(await F.get(F.child(r,'seats/'+i))).val();if(current===uid){joined=true;break;}if(!current)throw Error('参加できません。ルームが開始済みかFirebaseの参加権限がありません。 ('+(e.code||e.message)+')');}}if(!joined)throw Error('満員、開始済み、または存在しないルームです。');}}const v=(await F.get(r)).val();if(!v||v.schema!==3)throw Error('v5以降の4人ルームを作成してください。');cb4Room=r;cb4Code=code;cb4Local=false;cb4Data=v;cb4Side=[0,1,2,3].find(i=>v.seats[i]===uid);if(cb4Side===undefined)throw Error('参加席がありません。');cb4State=cb4Clean(v.game);cb4Selected=-1;cb4Message='';try{localStorage.setItem('cb4Resume',code);}catch{}cb4EnterView();cb4PresenceStart();cb4Unsub=F.onValue(r,s=>{if(cb4Room!==r)return;const v=s.val();if(!v&&cb4State?.stage==='done'){cb4Unsub?.();cb4Unsub=null;cb4PresenceStop();cb4Room=null;return;}if(!v||v.seats?.[cb4Side]!==uid){cb4Room=null;cb12ExitFour();return;}const old=cb4State,oldData=cb4Data;cb4Data=v;cb4State=cb4Clean(v.game);cb4PresenceMaintain();if(cb14RoomPaintNeeded(old,oldData,cb4State,v))cb4Paint();else cb14RemoteChoicePaint();},e=>{cb4Message='通信エラー: '+e.message;cb4Paint();});}
 async function cb4Action(reduce){if(cb4Busy||(!cb4Local&&Object.keys(cb4Data?.surrenders||{}).some(i=>cb4State?.alive?.[i]&&!cb4State?.surrendered?.[i])))return;if(cb4Local){const n=reduce(cb4State);if(n){cb4State=n;cb4Selected=-1;cb4Paint();}return;}if(!cb4Room||!cb4Connected)return;const r=cb4Room,rev=cb4State?.revision,stage=cb4State?.stage,reservation=cb4Reservations(cb4State||{})[0]?.order;cb4Busy=true;try{const res=await F.runTransaction(F.child(r,'game'),v=>{if(!v)return;const n=cb4Clean(v);if(v.revision!==rev&&!(stage==='duelReady'&&n.stage==='duelReady'&&cb4Reservations(n)[0]?.order===reservation))return;return reduce(n);},{applyLocally:false});if(!res.committed)cb4Message='同期されませんでした。再操作してください。';else cb4Selected=-1;}catch(e){cb4Message=e.message;}finally{cb4Busy=false;cb4Paint();}}
 async function cb4LobbyReady(){if(cb4Busy||!cb4Room||!cb4Connected||cb4Side<0||cb4State||cb4Data?.ready?.[cb4Side])return;const r=cb4Room,side=cb4Side;cb4Busy=true;cb4Message='';cb4Paint();try{await F.update(r,{['assists/'+side]:cb4AssistFor(side),['ready/'+side]:true});}catch(e){cb4Message='READYの同期に失敗: '+(e.code||'')+' '+e.message;}finally{cb4Busy=false;if(cb4Room===r){cb4PresenceMaintain();cb4Paint();}}}
 function cb4Paint(){if(cb4Panel.hidden)return;cb4Panel.replaceChildren();const h=cb4El('header','',cb4Panel);cb4El('h2','FOUR PLAYER CHESS · '+(cb4Local?'LOCAL TEST':'ONLINE'),h);cb4Button('退出',h,cb4Exit);const left=cb4El('aside','',cb4Panel),right=cb4El('aside','',cb4Panel);left.style.gridColumn='1';right.style.gridColumn='3';left.style.gridRow=right.style.gridRow='2';const s=cb4State,side=cb4Local?s?.turn:cb4Side;cb4Accent(cb4Panel,side);cb4Accent(h,s?.stage==='board'?s.turn:side,'--cb4-turn');for(let i=0;i<4;i++){const e=cb4El('div',cb4Names[i]+' · '+(cb4Local?'LOCAL':cb4Data?.seats?.[i]?(cb4IsOnline(cb4Data,i)?'ONLINE':'OFFLINE'):'WAITING')+(cb4Data?.host===cb4Data?.seats?.[i]&&!cb4Local&&cb4Data?.host?' · HOST':'')+(s&&!s.alive?.[i]?' · OUT':''),left);e.className='cb4Seat'+(s?.turn===i&&s.stage==='board'?' current':'');e.style.color=cb4Colors[i];cb4Accent(e,i);}cb4El('p',cb4Local?'同一端末テスト。3D決闘では色を選んで操作を切り替えます。':'4席 · 予約決闘 · 乱入',right);if(cb4Message)cb4El('p',cb4Message,right).className='cb4Error';
@@ -6203,7 +6203,7 @@ function cb17FogSample(mask,x,y){const gx=Math.max(0,Math.min(7,x)),gy=Math.max(
 // Low-resolution alpha field, smoothly interpolated with drifting cloud noise. 16fps only while board is visible.
 const cb17CloudField=(()=>{const size=128,out=new Float32Array(size*size);let seed=7281;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);for(const [cells,amp] of [[4,.48],[8,.27],[16,.16],[32,.09]]){const lattice=Array.from({length:cells*cells},random);for(let y=0;y<size;y++)for(let x=0;x<size;x++){const fx=x*cells/size,fy=y*cells/size,ix=Math.floor(fx),iy=Math.floor(fy),u=cb17Smooth(fx-ix),v=cb17Smooth(fy-iy),a=lattice[iy*cells+ix],b=lattice[iy*cells+(ix+1)%cells],c=lattice[((iy+1)%cells)*cells+ix],d=lattice[((iy+1)%cells)*cells+(ix+1)%cells];out[y*size+x]+=amp*((a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v);}}return out;})();
 function cb17CloudAt(x,y){x=(x%128+128)%128;y=(y%128+128)%128;const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,c=(a+1)%128,d=(b+1)%128;return (cb17CloudField[b*128+a]*(1-u)+cb17CloudField[b*128+c]*u)*(1-v)+(cb17CloudField[d*128+a]*(1-u)+cb17CloudField[d*128+c]*u)*v;}
-function cb17FogFrame(now){if(cb17FogCanvas.hidden||!cb17FogImage||document.hidden||$('boardpanel').style.display==='none'||now-cb17FogAt<62)return;const step=cb17FogAt?Math.min(1,(now-cb17FogAt)/470):1;cb17FogAt=now;for(let i=0;i<64;i++)cb17Mask[i]+=(cb17Target[i]-cb17Mask[i])*step;const t=reducedMotion()?0:now/3900,d=cb17FogImage.data;for(let py=0;py<128;py++){const gy=(py+.5)/16-.5;for(let px=0;px<128;px++){const gx=(px+.5)/16-.5,n=.68*cb17CloudAt(px+t*6,py+t*2)+.32*cb17CloudAt(px*1.3-t*4,py*1.3+t*3);const cellX=Math.max(0,Math.min(7,Math.floor(gx+.5))),cellY=Math.max(0,Math.min(7,Math.floor(gy+.5))),hard=cb17Mask[cellY*8+cellX],soft=cb17FogSample(cb17Mask,gx+.23*(n-.45)+.075*Math.sin(gy*2+t),gy+.20*(n-.45)+.065*Math.cos(gx*2-t));const m=hard*.61+soft*.39;const cloud=cb17Smooth((n-.17)/.64);const alpha=cb17Smooth((m-.10)/.73)*(.89+.105*cloud);const off=(py*128+px)*4;d[off]=Math.round(24+cloud*112);d[off+1]=Math.round(32+cloud*116);d[off+2]=Math.round(41+cloud*120);d[off+3]=Math.round(alpha*255);}}cb17FogCtx.putImageData(cb17FogImage,0,0);}
+function cb17FogFrame(now){if(cb17FogCanvas.hidden||!cb17FogImage||document.hidden||$('boardpanel').style.display==='none'||now-cb17FogAt<62)return;const step=cb17FogAt?Math.min(1,(now-cb17FogAt)/470):1;cb17FogAt=now;for(let i=0;i<64;i++)cb17Mask[i]+=(cb17Target[i]-cb17Mask[i])*step;const t=reducedMotion()?0:now/3900,d=cb17FogImage.data;for(let py=0;py<128;py++){const gy=(py+.5)/16-.5;for(let px=0;px<128;px++){const gx=(px+.5)/16-.5,n=.68*cb17CloudAt(px+t*6,py+t*2)+.32*cb17CloudAt(px*1.3-t*4,py*1.3+t*3);const cellX=Math.max(0,Math.min(7,Math.floor(gx+.5))),cellY=Math.max(0,Math.min(7,Math.floor(gy+.5))),hard=cb17Mask[cellY*8+cellX],soft=cb17FogSample(cb17Mask,gx+.23*(n-.45)+.075*Math.sin(gy*2+t),gy+.20*(n-.45)+.065*Math.cos(gx*2-t));const m=soft;const cloud=cb17Smooth((n-.17)/.64);const alpha=cb17Smooth((m-.10)/.73)*(.89+.105*cloud);const off=(py*128+px)*4;d[off]=Math.round(24+cloud*112);d[off+1]=Math.round(32+cloud*116);d[off+2]=Math.round(41+cloud*120);d[off+3]=Math.round(alpha*255);}}cb17FogCtx.putImageData(cb17FogImage,0,0);}
 function cb17FogUI(){const on=cbVFog();cb17FogCanvas.hidden=cb17Atmo.hidden=!on;if(!on){cb17FogSig='';cb17FogInit=false;return;}const mask=cb17SightMask(board,myWhite,nearWhite()),sig=mask.join('');if(sig!==cb17FogSig){cb17FogSig=sig;cb17Target.set(mask);if(!cb17FogInit||reducedMotion()){cb17Mask.set(mask);cb17FogInit=true;cb17FogAt=0;}cb17FogFrame(performance.now());}for(let v=0;v<64;v++){const el=$('boardgrid').children[v];if(!el)continue;const i=nearWhite()?v:63-v;el.classList.toggle('cb17Dark',!!((i%8+(i>>3))%2));if(mask[v]){el.classList.remove('preview','selected','capture','legal','arrival','captureflash');const g=el.querySelector('.pieceglyph');if(g){g.textContent='';g.dataset.side='empty';}el.onpointerenter=el.onpointerdown=null;el.setAttribute('aria-label',squareName(i)+' 視界外');}}for(const id of ['lost','taken']){$(id+'count').textContent='?';$(id+'pieces').textContent='FOG';} $('lastaction').textContent='HIDDEN';}
 const cb17DrawOld=drawBoard;drawBoard=function(){cb17DrawOld();cb17FogUI();if(cbVFog())paintRemoteBoardChoice();};
 const cb17BoardStatusOld=updateBoardStatus;updateBoardStatus=function(){cb17BoardStatusOld();if(cbVFog()&&ready&&!ended&&!busy&&connected)$('turnhint').textContent=turn===myWhite?'駒を選択 · FOG OF WAR':'相手の手を待っています';};
@@ -6579,7 +6579,7 @@ cb4LobbyReady=async function(){if(cb4Busy||!cb4Room||!cb4Connected||cb4Side<0||c
 const cb22FourReady=cb4Ready;cb4Ready=function(s,side){if(!s?.duelReady?.[side])return cb22FourReady(s,side);const q=cb4Reservations(s)[0];if(s.stage!=='duelReady'||!q?.members.some(i=>s.board[i]?.side===side)||!s.alive[side])return;const n=structuredClone(s);delete n.duelReady[side];n.revision++;return n;};
 const cb22FourPaint=cb4Paint;cb4Paint=function(){cb22FourPaint();if(cb4Panel.hidden||cb4Busy)return;const s=cb4State;if(!s){const e=cb4Panel.querySelector('.cb11SeatCard.mine');if(e&&cb4Connected){cb11TapSurface(e,cb4LobbyReady,false);if(e.classList.contains('isLocked'))cb15Text(e.querySelector('.cb11ReadyNote'),'タップで取消');}return;}if(s.stage!=='duelReady'||s.autoCapture)return;const q=cb4Reservations(s)[0],cards=[...cb4Panel.querySelectorAll('.cb4VS .cb11ReadyCard')];for(const e of cards){const side=cb4Names.findIndex(n=>e.textContent.includes(n+' ·'));if(side<0||!q?.members.some(i=>s.board[i]?.side===side)||!s.alive[side]||(!cb4Local&&side!==cb4Side))continue;cb11TapSurface(e,()=>cb4Action(st=>cb4Ready(st,side)),!cb4Local&&!cb4Connected);if(s.duelReady?.[side])cb15Text(e.querySelector('.cb11ReadyNote'),'タップで取消');}};
 // UI feedback for actual input only, not Firebase repaint or each animation frame.
-let cb22SoundAt=0;document.addEventListener('click',e=>{const el=e.target.closest('button,[role=button]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true'||!el.closest('#roomEntry,#cbVWait,#cb4Panel,#cb12Overlay'))return;const n=performance.now();if(n-cb22SoundAt<45)return;cb22SoundAt=n;if(el.matches('.cb11ReadySurface,.cb11ReadyCard'))return;cb16Sfx('tick');},true);
+let cb22SoundAt=0;document.addEventListener('click',e=>{const el=e.target.closest('button,[role=button]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true'||!el.closest('#roomEntry,#cbVWait,#cb4Panel,#cb12Overlay'))return;const n=performance.now();if(n-cb22SoundAt<45)return;cb22SoundAt=n;if(el.matches('.cb11ReadySurface,.cb11ReadyCard'))return;menuSound();},true);
 for(const root of [roomEntry,cbVWait,cb4Panel,cb4CombatUI,cb12Overlay])root.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
 const cb22Leave=leaveMatch;leaveMatch=function(){clearTimeout(cb22JoinTimer);cb22PickKey=cb22LastPeerKey='';cb22Picked=false;return cb22Leave.apply(this,arguments);};
 // Preserve the enemy's white/black color in the anonymous fog body, with soft cloudy silhouette.
@@ -6777,4 +6777,134 @@ const cb26RankRowsV25=cb4RankRows;
 cb4RankRows=function(s){const rows=cb26RankRowsV25(s).filter(r=>r.side<cb26Seats(s));return rows.map((r,i)=>({...r,rank:i+1}));};
 window.cb26FourAudit=()=>({version:CB26_VERSION,roomSeats:cb26Seats(cb4Data),ruleset:'two-seat-spec-v26',fourSeatRenderer:'serializable adapter'});
 
+// v27: joining clients may read only the public seat/settings nodes before
+// claiming a seat; the room itself remains private to its participants.
+cb4Online=async function(host,raw){
+ await connect();
+ const code=cb11FourCode(raw),key=await roomPathKey(code),r=F.ref(db,'fourRooms/'+key);
+ if(host){const m=cb26Mode();await F.set(r,{schema:3,seats:{0:uid},host:uid,settings:{map:cbVMaps[cbVHostMap][0],preset:cbRoomPresetIndex?'shimmer':'default',variant:m.variant,players:m.players}});}
+ else{
+  const [seatSnap,settingsSnap]=await Promise.all([F.get(F.child(r,'seats')),F.get(F.child(r,'settings'))]);
+  const seats=seatSnap.val()||{},settings=settingsSnap.val();
+  if(!settings||!Object.values(seats).some(Boolean))throw Error('ルームが見つかりません。合言葉を確認してください。');
+  if(!Object.values(seats).includes(uid)){
+   let joined=false;
+   for(let i=0;i<cb26Seats(settings);i++){
+    if(seats[i])continue;
+    try{await F.set(F.child(r,'seats/'+i),uid);joined=true;break;}
+    catch(e){const current=(await F.get(F.child(r,'seats/'+i))).val();if(current===uid){joined=true;break;}if(!current)throw e;}
+   }
+   if(!joined)throw Error('満員、開始済み、または参加権限がありません。');
+  }
+ }
+ return cb26OnlineV25(false,raw);
+};
+const cb27FinishV26=cb4FinishIfNeeded;
+cb4FinishIfNeeded=function(s){
+ if(s.variant!=='teams'||cb26Seats(s)!==3)return cb27FinishV26(s);
+ const lost=[0,1,2].find(i=>!s.alive?.[i]);
+ if(lost===undefined)return false;
+ s.winningTeam=1-lost%2;s.winner=s.winningTeam;s.stage='done';return true;
+};
+cb4RankRows=function(s){
+ const rows=cb26RankRowsV25(s).filter(r=>r.side<cb26Seats(s));
+ return s.variant==='teams'?rows:rows.map((r,i)=>({...r,rank:i+1}));
+};
+// Keep both slide pages the same width as the visible viewport.
+const cb27Style=document.createElement('style');
+cb27Style.textContent=`
+@media (orientation:landscape){
+ #cbVWait.cb16ChoiceScreen .cb22Pages{width:100%;align-self:stretch;box-sizing:border-box}
+ #cbVWait.cb16ChoiceScreen .cb22Elim{width:50%;margin:0!important}
+}
+`;
+document.head.append(cb27Style);
+// Tint only the anonymous cosmetic mesh. The original invisible mesh is
+// still used for raycast and critical-hit detection.
+function cb27TintMist(mist,isWhite){
+ if(!mist?.material)return;
+ const light=isWhite===true;
+ mist.material.color.setHex(light?0xd9dedb:0x303a49);
+ mist.material.emissive.setHex(light?0x535b5d:0x141c29);
+ for(const child of mist.children)if(child.name==='cb17CloudHalo'&&child.material)child.material.color.setHex(light?0xe6e8e2:0x53647a);
+}
+const cb27MaskOpponent=cb17MaskOpponent;
+cb17MaskOpponent=function(o){cb27MaskOpponent(o);cb27TintMist(o?.g?.getObjectByName('cb17MistBody'),typeof o?.white==='boolean'?o.white:!myWhite);};
+const cb27FinalStart=cbFinalStart;
+cbFinalStart=function(d,result,complete){cb27FinalStart(d,result,complete);if(cbVFog()&&d?.cb17Unknown&&cbFinalCam?.won)cb27TintMist(cbFinalCam.model,!myWhite);};
+
+// Fog ambush is shown only to the defender whose attacker was not visible.
+// It is an overlay: the existing VS, duel clock and network state stay intact.
+const cb28AmbushStyle=document.createElement('style');
+cb28AmbushStyle.textContent=`
+#cb28Ambush{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at center,#202632cc,#05080df5);animation:cb28Fade 1.65s ease both}
+#cb28Ambush::before,#cb28Ambush::after{content:'';position:absolute;inset:-30%;background:radial-gradient(ellipse at 35% 48%,#b4c4d59c,transparent 43%),radial-gradient(ellipse at 65% 60%,#a3b3c574,transparent 42%);filter:blur(30px);animation:cb28Part 1.65s ease-in both}
+#cb28Ambush::after{transform:scaleX(-1);animation-direction:reverse;opacity:.7}
+#cb28Ambush b{position:relative;z-index:1;color:#edf2f3;font:900 italic clamp(32px,10vw,100px)/1 Georgia,serif;letter-spacing:.14em;text-shadow:0 0 22px #d8e5ff,0 4px 12px #000;animation:cb28Title 1.65s ease both}
+@keyframes cb28Fade{0%{opacity:0}12%,65%{opacity:1}100%{opacity:0}}
+@keyframes cb28Part{from{transform:translateX(0) scale(1.15)}to{transform:translateX(45%) scale(1.4)}}
+@keyframes cb28Title{0%{transform:scale(1.4);opacity:0}24%,65%{transform:scale(1);opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#cb28Ambush,#cb28Ambush b{animation:cb28Fade 1.65s linear both}#cb28Ambush::before,#cb28Ambush::after{animation:none}}
+`;
+document.head.append(cb28AmbushStyle);
+const cb28BeginDuel=beginDuel;
+beginDuel=function(f,m,at){
+ cb28BeginDuel(f,m,at);
+ if(!cbVFog()||!duel?.cb17Unknown)return;
+ document.getElementById('cb28Ambush')?.remove();
+ const layer=document.createElement('div');layer.id='cb28Ambush';layer.setAttribute('role','status');layer.setAttribute('aria-label','視界外からの奇襲');
+ const title=document.createElement('b');title.textContent='AMBUSH';layer.append(title);document.body.append(layer);
+ try{tone(110,.28);setTimeout(()=>{if(layer.isConnected)tone(78,.38);},150);}catch{}
+ setTimeout(()=>layer.remove(),1700);
+};
+// Each connected participant acknowledges the final ranking.  The last
+// acknowledgement removes only the exact finished room that was observed.
+let cb28CleanupBusy=false,cb28CleanupTimer=0;
+async function cb28CleanupFour(r,side){
+ if(cb28CleanupBusy||!r||side<0)return;
+ cb28CleanupBusy=true;
+ try{
+  await F.set(F.child(r,'resultSeen/'+side),true);
+  const snap=await F.get(r),v=snap.val();
+  if(!v||v.game?.stage!=='done')return;
+  const seats=Object.entries(v.seats||{}).filter(([,id])=>!!id);
+  if(!seats.length||!seats.every(([i])=>v.resultSeen?.[i]===true))return;
+  const rev=v.game.revision;
+  await F.runTransaction(r,current=>{
+   if(!current||current.game?.stage!=='done'||current.game.revision!==rev)return;
+   const currentSeats=Object.entries(current.seats||{}).filter(([,id])=>!!id);
+   if(currentSeats.length!==seats.length||!seats.every(([i,id])=>current.seats?.[i]===id&&current.resultSeen?.[i]===true))return;
+   return null;
+  },{applyLocally:false});
+ }catch(e){console.warn('終了ルームの削除を再試行します',e);}
+ finally{
+  cb28CleanupBusy=false;
+  if(cb4Room===r&&cb4State?.stage==='done'){
+   clearTimeout(cb28CleanupTimer);
+   cb28CleanupTimer=setTimeout(()=>{if(cb4Room===r&&cb4Connected)void cb28CleanupFour(r,side);},3000);
+  }
+ }
+}
+const cb28PaintFour=cb4Paint;
+cb4Paint=function(){cb28PaintFour();if(cb4Room&&!cb4Local&&cb4Connected&&cb4State?.stage==='done')void cb28CleanupFour(cb4Room,cb4Side);};
+
+// Each player acknowledges the exact completed revision before either client
+// removes the two-player room. Waiting-room removal keeps its prior rules.
+const cb29DeleteRoomOld=deleteRoomSafely;
+deleteRoomSafely=async function(r,expected){
+ if(expected.waiting)return cb29DeleteRoomOld(r,expected);
+ let snap=await F.get(r),v=snap.val();
+ if(!v)return true;
+ if(!roomDeleteMatches(v,expected))return false;
+ const side=v.white===expected.uid?'white':v.black===expected.uid?'black':null;
+ if(!side)return false;
+ await F.set(F.child(r,'resultSeen/'+side),expected.revision);
+ snap=await F.get(r);v=snap.val();
+ if(!v)return true;
+ if(!roomDeleteMatches(v,expected))return false;
+ if(v.resultSeen?.white!==expected.revision||(v.black&&v.resultSeen?.black!==expected.revision))return true;
+ return cb29DeleteRoomOld(r,expected);
+};
+
 </script></html>
+
